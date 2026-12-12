@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 
 import httpx
+import httpx2
 import pytest
+from groq import APIConnectionError
 
 from app.llm import Models, ProviderFailure
 from app.schemas import Intake, SearchPlan
@@ -48,10 +50,33 @@ def test_both_providers_fail_without_exposing_the_error_payload(settings, monkey
     monkeypatch.setattr("app.llm.sleep", lambda _: None)
     primary = StructuredModel(RuntimeError("private"), RuntimeError("private"))
     backup = StructuredModel(RuntimeError("private"), RuntimeError("private"))
-    with pytest.raises(ProviderFailure, match="No configured LLM") as caught:
+    with pytest.raises(ProviderFailure, match="unexpected provider error") as caught:
         Models(settings, {"gemini": primary, "groq": backup}).structured("intake", Intake, "", {})
     assert "private" not in str(caught.value)
     assert primary.calls == backup.calls == 2
+
+
+def test_connection_errors_give_network_guidance(settings, monkeypatch):
+    monkeypatch.setattr("app.llm.sleep", lambda _: None)
+    gemini = httpx2.ConnectError("sensitive provider payload")
+    groq = APIConnectionError(request=httpx.Request("POST", "https://example.com/private-url"))
+    models = Models(
+        settings,
+        {
+            "gemini": StructuredModel(gemini, gemini),
+            "groq": StructuredModel(groq, groq),
+        },
+    )
+    with pytest.raises(ProviderFailure, match="Check the backend's internet connection") as caught:
+        models.structured("hiring request intake", Intake, "", {})
+    message = str(caught.value)
+    assert "Gemini (connection failed)" in message and "Groq (connection failed)" in message
+    assert "sensitive provider payload" not in message and "private-url" not in message
+
+
+def test_missing_model_keys_get_clear_configuration_guidance(settings):
+    with pytest.raises(ProviderFailure, match="Configure GOOGLE_API_KEY or GROQ_API_KEY"):
+        Models(settings, {}).structured("hiring request intake", Intake, "", {})
 
 
 def plan():

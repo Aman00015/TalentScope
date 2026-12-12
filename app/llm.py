@@ -4,8 +4,11 @@ import json
 import logging
 from collections.abc import Callable, Sequence
 from time import sleep
-from typing import TypeVar
+from typing import Literal, TypeVar
 
+import httpx
+import httpx2
+from groq import APIConnectionError, APITimeoutError
 from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -19,10 +22,45 @@ from app.config import Settings
 logger = logging.getLogger(__name__)
 Result = TypeVar("Result")
 Model = TypeVar("Model", bound=BaseModel)
+Problem = Literal[
+    "network", "timeout", "quota", "access", "model", "service", "response", "unknown"
+]
+DESCRIPTION: dict[Problem, str] = {
+    "network": "connection failed",
+    "timeout": "request timed out",
+    "quota": "rate limit or quota reached",
+    "access": "authentication or access denied",
+    "model": "request or model configuration rejected",
+    "service": "provider temporarily unavailable",
+    "response": "invalid model response",
+    "unknown": "unexpected provider error",
+}
 
 
 class ProviderFailure(RuntimeError):
-    """A retryable operation failed or no compatible model is available."""
+    """A safe error for an operation that could not complete."""
+
+    def __init__(self, message: str, problem: Problem = "unknown") -> None:
+        super().__init__(message)
+        self.problem = problem
+
+    @classmethod
+    def exhausted(cls, operation: str, problems: dict[str, Problem]) -> "ProviderFailure":
+        if not problems:
+            return cls("Configure GOOGLE_API_KEY or GROQ_API_KEY before starting an analysis.")
+        detail = ", ".join(
+            f"{name.title()} ({DESCRIPTION[problem]})" for name, problem in problems.items()
+        )
+        kinds = set(problems.values())
+        if kinds <= {"network", "timeout"}:
+            guidance = "Check the backend's internet connection, then run the analysis again."
+        elif kinds == {"quota"}:
+            guidance = "Try again when your provider quota is available."
+        elif kinds <= {"access", "model"}:
+            guidance = "Check the configured API keys and model names."
+        else:
+            guidance = "Try again or check the backend provider logs."
+        return cls(f"Could not complete {operation}. {detail}. {guidance}")
 
 
 def failure_status(error: Exception) -> int | None:
@@ -32,6 +70,32 @@ def failure_status(error: Exception) -> int | None:
     if error.__cause__:
         return failure_status(error.__cause__)
     return None
+
+
+def failure_problem(error: Exception, status: int | None) -> Problem:
+    if status == 429:
+        return "quota"
+    if status in (401, 403):
+        return "access"
+    if status in (408, 504):
+        return "timeout"
+    if status is not None and status >= 500:
+        return "service"
+    if isinstance(error, (ValidationError, OutputParserException)):
+        return "response"
+    if isinstance(
+        error, (APITimeoutError, httpx.TimeoutException, httpx2.TimeoutException, TimeoutError)
+    ):
+        return "timeout"
+    if isinstance(
+        error, (APIConnectionError, httpx.TransportError, httpx2.TransportError, ConnectionError)
+    ):
+        return "network"
+    if status is not None and 400 <= status < 500:
+        return "model"
+    if isinstance(error.__cause__, Exception):
+        return failure_problem(error.__cause__, None)
+    return "unknown"
 
 
 class Models:
@@ -73,11 +137,13 @@ class Models:
                 return result
             except Exception as error:
                 status = failure_status(error)
+                problem = failure_problem(error, status)
                 logger.warning(
-                    "Model operation %s failed via %s (%s, status=%s, attempt=%d)",
+                    "Model operation %s failed via %s (%s, %s, status=%s, attempt=%d)",
                     operation,
                     name,
                     type(error).__name__,
+                    problem,
                     status,
                     attempt + 1,
                 )
@@ -87,7 +153,7 @@ class Models:
                 if attempt + 1 == self.attempts or not (transient or invalid):
                     break
                 sleep(0.5 * 2**attempt)
-        raise ProviderFailure(f"{name.title()} could not complete {operation}.") from None
+        raise ProviderFailure(f"{name.title()} could not complete {operation}.", problem) from None
 
     def structured(
         self,
@@ -101,6 +167,7 @@ class Models:
             SystemMessage(content=prompt),
             HumanMessage(content=json.dumps(payload, ensure_ascii=False, default=str)),
         ]
+        problems: dict[str, Problem] = {}
         for name, model in self.models.items():
 
             def call(model: BaseChatModel = model) -> Model:
@@ -112,11 +179,9 @@ class Models:
 
             try:
                 return self._invoke(name, operation, call)
-            except ProviderFailure:
-                continue
-        raise ProviderFailure(
-            f"No configured LLM could complete {operation}. Check model access and quota."
-        )
+            except ProviderFailure as failure:
+                problems[name] = failure.problem
+        raise ProviderFailure.exhausted(operation, problems)
 
     def tool_turn(
         self,

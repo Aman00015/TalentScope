@@ -12,7 +12,7 @@ from pydantic import Field, ValidationError
 from app import prompts
 from app.agent.state import AgentState
 from app.config import Settings
-from app.llm import Models, ProviderFailure
+from app.llm import Models, Problem, ProviderFailure
 from app.schemas import (
     Clarification,
     Intake,
@@ -240,6 +240,7 @@ class SearchNodes:
             return {"messages": [*state["messages"], AIMessage(content="Search pass ended.")]}
         messages = state["messages"]
         provider_index = state["provider_index"]
+        problems: dict[str, Problem] = {}
         while provider_index < len(self.models.providers):
             provider = self.models.providers[provider_index]
             try:
@@ -247,7 +248,8 @@ class SearchNodes:
                     provider, self._tool(state), messages, required=len(messages) == 2
                 )
                 return {"messages": [*messages, turn], "provider_index": provider_index}
-            except ProviderFailure:
+            except ProviderFailure as failure:
+                problems[provider] = failure.problem
                 provider_index += 1
                 messages = self._new_pass(
                     state["plan"],
@@ -262,7 +264,7 @@ class SearchNodes:
                     "Tool planning provider unavailable. Used collected evidence.",
                 ],
             }
-        raise ProviderFailure("No configured model could select a jobs search.")
+        raise ProviderFailure.exhausted("jobs tool selection", problems)
 
     def route_tools(self, state: AgentState) -> Literal["execute_tools", "filter_postings"]:
         last = state["messages"][-1]
