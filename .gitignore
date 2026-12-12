@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.vscode/
+node_modules/
+dist/
+playwright-report/
+test-results/
+artifacts/
+local-brief/
+Joveo_Talent_Agent_Assessment.pdf
