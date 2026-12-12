@@ -7,6 +7,7 @@ from langgraph.types import Command
 from app.agent.graph import compile_agent, thread_config
 from app.agent.search import AgentFailure
 from app.report import MarketBrief, render_markdown
+from app.schemas import HiringRequest, Intake
 
 
 def thread():
@@ -59,6 +60,54 @@ def test_vague_answers_can_pause_once_more_then_fail(agent):
     with pytest.raises(AgentFailure, match="still needs clarification"):
         graph.invoke(Command(resume=["Any", "Anywhere"]), config)
     assert not jobs.calls
+
+
+@pytest.mark.parametrize(
+    ("location_answer", "scope_question"),
+    [
+        ("only in texas", "Are you looking statewide across Texas or for a specific city?"),
+        ("Texas", "Are you looking across all of Texas, or within a specific city or metro?"),
+        ("statewide", "Are you looking statewide across Texas or for a specific city?"),
+    ],
+)
+def test_regional_clarification_resolves_the_repeated_scope_question(
+    settings, location_answer, scope_question
+):
+    role_question = "Which role or specialty are you hiring for?"
+
+    class RegionModel(ScriptedModel):
+        def structured(self, operation, schema, prompt, payload, validate=None):
+            if schema is not Intake:
+                return super().structured(operation, schema, prompt, payload, validate)
+            history = payload["clarification"]
+            if len(history) == 2:
+                assert payload["confirmed_region"] == "Texas"
+                assert payload["previous_requirements"]["role"] == "Full Stack Engineer"
+            return Intake(
+                request=HiringRequest(
+                    role="Fullstack" if history else "Engineer",
+                    location="Texas",
+                    country="us",
+                ),
+                questions=[scope_question] if history else [role_question],
+            )
+
+    jobs = FixtureJobs()
+    graph = compile_agent(settings, RegionModel(), jobs)
+    config = thread()
+    state = graph.invoke({"request_text": "Engineer, Texas"}, config)
+    assert state["__interrupt__"][0].value["questions"] == [role_question]
+    state = graph.invoke(Command(resume=["fullstack\\"]), config)
+    assert state["__interrupt__"][0].value["questions"] == [scope_question]
+    state = graph.invoke(Command(resume=[location_answer]), config)
+    assert not state.get("__interrupt__")
+    assert state["plan"].scope == "region"
+    assert state["plan"].location == "Texas"
+    assert all(call[:2] == ("us", "Texas") for call in jobs.calls)
+    brief = state["report"]
+    assert brief.role == "Full Stack Engineer"
+    assert brief.run_notes.clarification[1].answers == [location_answer]
+    assert any("region-wide search in Texas" in note for note in brief.run_notes.assumptions)
 
 
 def test_blank_answers_rejected_at_graph_boundary(agent):

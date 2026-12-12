@@ -27,6 +27,20 @@ from app.services.postings import canonical, relevant_postings, unique_postings
 
 MAX_CLARIFICATIONS = 2
 MAX_BROADENING = 2
+GENERIC_ROLES = {"engineer", "developer", "analyst", "manager"}
+REGIONAL_SCOPE_WORDING = (
+    "statewide",
+    "state wide",
+    "provincewide",
+    "province wide",
+    "regionwide",
+    "region wide",
+    "whole state",
+    "entire state",
+    "whole province",
+    "entire province",
+    "entire region",
+)
 
 
 class AgentFailure(RuntimeError):
@@ -42,6 +56,41 @@ def _input(prompt: str, payload: dict) -> list:
     return [SystemMessage(content=prompt), HumanMessage(content=json.dumps(payload))]
 
 
+def _asks_about_regional_scope(question: str) -> bool:
+    text = canonical(question)
+    return "across all of" in text or any(wording in text for wording in REGIONAL_SCOPE_WORDING)
+
+
+def _confirmed_region(previous: Intake | None, clarification: Clarification | None) -> str | None:
+    """Recognize a repeated region name when the user was asked to narrow its scope."""
+    if previous is None or clarification is None:
+        return None
+    request = previous.request
+    if not request.location or not request.country or request.scope not in (None, "region"):
+        return None
+    region = canonical(request.location)
+    if not region:
+        return None
+    accepted = {
+        region,
+        f"in {region}",
+        f"only in {region}",
+        f"only {region}",
+        f"{region} only",
+        f"just {region}",
+        f"anywhere in {region}",
+        f"across {region}",
+        f"throughout {region}",
+        f"{region} statewide",
+        f"statewide across {region}",
+        *REGIONAL_SCOPE_WORDING,
+    }
+    for question, answer in zip(clarification.questions, clarification.answers, strict=True):
+        if _asks_about_regional_scope(question) and canonical(answer) in accepted:
+            return request.location
+    return None
+
+
 class SearchNodes:
     def __init__(self, settings: Settings, models: Models, jobs: Adzuna) -> None:
         self.settings = settings
@@ -51,6 +100,8 @@ class SearchNodes:
     def interpret(self, state: AgentState) -> dict:
         """Interpret the original request and all answers together."""
         history = state.get("clarification", [])
+        previous = state.get("intake")
+        region = _confirmed_region(previous, history[-1] if history else None)
         intake = self.models.structured(
             "hiring request intake",
             Intake,
@@ -58,21 +109,40 @@ class SearchNodes:
             {
                 "request": state["request_text"],
                 "clarification": [entry.model_dump(mode="json") for entry in history],
+                "previous_requirements": previous.request.model_dump(mode="json")
+                if previous
+                else None,
+                "confirmed_region": region,
             },
         )
         request = intake.request
         questions = list(intake.questions)
-        if not request.role or canonical(request.role) in {
-            "engineer",
-            "developer",
-            "analyst",
-            "manager",
-        }:
+        assumptions = list(intake.assumptions)
+        if region and previous:
+            request = request.model_copy(
+                update={
+                    "location": region,
+                    "country": previous.request.country,
+                    "scope": "region",
+                }
+            )
+            questions = [
+                question for question in questions if not _asks_about_regional_scope(question)
+            ]
+            assumptions = [
+                f"The clarification confirmed a region-wide search in {region}.",
+                *assumptions,
+            ][:5]
+        if request.role and canonical(request.role) in {"fullstack", "full stack"}:
+            request = request.model_copy(update={"role": "Full Stack Engineer"})
+        if not request.role or canonical(request.role) in GENERIC_ROLES:
             if not questions:
                 questions.append("Which role or specialty are you hiring for?")
         if not (request.location and request.country and request.scope) and not intake.questions:
             questions.append("Which city, region or country should the search cover?")
-        intake = intake.model_copy(update={"questions": questions})
+        intake = intake.model_copy(
+            update={"request": request, "questions": questions, "assumptions": assumptions}
+        )
         return {"intake": intake, "as_of": state.get("as_of") or datetime.now(UTC).date()}
 
     @staticmethod

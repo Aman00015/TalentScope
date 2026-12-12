@@ -113,7 +113,6 @@ class Models:
                 api_key=settings.google_api_key,
                 timeout=settings.llm_timeout,
                 max_retries=0,
-                temperature=0,
                 vertexai=False,
             )
         if settings.groq_api_key.get_secret_value():

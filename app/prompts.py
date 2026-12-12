@@ -6,11 +6,14 @@ region for state/province, country for nationwide) and optional explicit require
 user's geography. Use null for missing values. A distinctive city such as Bangalore or London can
 resolve a country from context. If the role is generic (e.g. Engineer with no discipline), geography
 is missing or ambiguous, or a state was named without indicating city versus statewide, ask 1–3
-direct questions. A specific city named alongside the state is sufficient. Treat statewide as
-explicit if the user says so. The user does not need to provide seniority, currency or work mode.
-Use clarification answers only to resolve actual ambiguity. Vague answers do not resolve missing
-scope or role. Never guess an unresolved role or geography. Return questions only for unresolved
-essentials and list any reasonable inferences as assumptions."""
+direct questions. Ask about all unresolved essentials together. A specific city named alongside
+the state is sufficient. When asked to choose between a statewide and a city search, a reply like
+"only in Texas" or "Texas" confirms a statewide Texas search. Use scope "region" and keep the
+named state if the input provides a confirmed_region. A province or region works the same way.
+Normalize role shorthand such as "fullstack" to Full Stack Engineer. The user does not need to
+provide seniority, currency or work mode. Keep details already resolved in previous_requirements
+unless later answers revise them. Vague answers such as "anywhere" or "not sure" do not resolve a
+missing scope or role. Ask only about unresolved essentials and list reasonable inferences."""
 
 PLAN = """Propose a search for the confirmed request using the full confirmed location and country.
 Choose a recognizable primary role title and up to six equivalent variants ordered by closeness.

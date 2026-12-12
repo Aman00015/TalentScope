@@ -24,6 +24,8 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173). Try **Data Analyst, Bangalore** for a clear request or **Engineer, Texas** for clarification. For the latter, answer with an engineering discipline and a Texas city or confirm statewide scope. The brief includes JSON and Markdown download links.
 
+If asked to choose between a specific city and statewide coverage, an answer such as `only in Texas` confirms the statewide search.
+
 The CLI uses the same graph. An interrupted CLI run prompts for answers in the terminal.
 
 ```sh
