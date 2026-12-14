@@ -1,26 +1,46 @@
 """Keep model responsibilities explicit and external data isolated."""
 
 INTAKE = """Read the original hiring request and any clarification history as user data.
-Extract job role, place, two-letter country (GB for the United Kingdom), scope (local for city/metro,
-region for state/province, country for nationwide) and optional explicit requirements. Preserve the
-user's geography. Use null for missing values. A distinctive city such as Bangalore or London can
-resolve a country from context. If the role is generic (e.g. Engineer with no discipline), geography
-is missing or ambiguous, or a state was named without indicating city versus statewide, ask 1–3
-direct questions. Ask about all unresolved essentials together. A specific city named alongside
-the state is sufficient. When asked to choose between a statewide and a city search, a reply like
-"only in Texas" or "Texas" confirms a statewide Texas search. Use scope "region" and keep the
-named state if the input provides a confirmed_region. A province or region works the same way.
-Normalize role shorthand such as "fullstack" to Full Stack Engineer. The user does not need to
-provide seniority, currency or work mode. Keep details already resolved in previous_requirements
-unless later answers revise them. Vague answers such as "anywhere" or "not sure" do not resolve a
-missing scope or role. Ask only about unresolved essentials and list reasonable inferences."""
+Extract one job role, place, two-letter country (GB for the United Kingdom), scope (local for
+city/metro, region for state/province, country for nationwide) and optional explicit requirements.
+Preserve the user's geography and any explicitly named role specialty or technology, such as C++.
+When the user clearly requires both Node.js and React, put the named technologies in
+required_technologies and use an ordinary title such as Full Stack Developer if the role spans both.
+Keep an explicitly requested narrower role, and exclude optional technologies from this field.
+Leave required_technologies empty for other requests.
+Use null for missing values. A distinctive city such as Bangalore or London can resolve a country.
+Recognize city suffixes without a preposition. For "software developer mumbai", use Software
+Developer as the role and Mumbai as the location. Ask for one city when the request lists several.
+Set role_question to one direct question if the title is generic (Engineer, Designer) or the user
+named separate roles to choose from. Set role to null if the user needs to choose a role. Titles
+such as Software Engineer and Registered Nurse are specific enough to search without a specialty.
+Normalize unambiguous shorthand such as "fullstack" or "backend" to Full Stack or Backend Engineer.
+Retain internship in the role title when requested and set seniority to intern.
+Set location_question to one direct question covering whatever geography is unresolved. When no
+place is given, ask where to search and infer the scope from the answer. When only a state or
+province is given, ask for a city or confirmation of state- or province-wide scope. A city named
+alongside the state is sufficient. When asked about this choice, "only in Texas" or "Texas"
+confirms statewide scope. If confirmed_region is supplied, keep that region with scope "region".
+Leave questions null for resolved details. Keep details already resolved in previous_requirements
+unless the user revises them. Answers such as "anywhere" or "not sure" leave missing details
+unresolved. Set work_mode only for a required arrangement. When required arrangements conflict,
+set work_mode to null and set work_mode_question, unless the user has clarified the requirement.
+Leave work_mode_question null for clear requirements, preferences and explicitly allowed alternatives.
+For "Hyderabad or hybrid will also
+work", keep Hyderabad and set preferred_work_mode to hybrid with work_mode null. For "Mumbai or
+remote will also work", keep Mumbai as the local market, set remote_alternative true, and leave
+work_mode null unless the local option has an explicit requirement of its own. The remote option
+uses the confirmed country. Seniority and currency are optional. List reasonable inferences."""
 
 PLAN = """Propose a search for the confirmed request using the full confirmed location and country.
 Choose a recognizable primary role title and up to six equivalent variants ordered by closeness.
-Each variant must be interchangeable in a job advertisement for this same role. For Data Analyst,
-use Data Analysis Specialist or Analytics Analyst, never Data Scientist, Data Engineer or Business
-Analyst. For Software Engineer, avoid systems administration, QA and generic IT or systems titles.
-Retain the discipline and the explicitly requested seniority. Supply fewer variants if necessary.
+Each variant must be interchangeable in a job advertisement for this same role. Examples include
+Software Developer for Software Engineer and Analytics Analyst for Data Analyst. Backend, Frontend
+and Full Stack Engineer are distinct roles. Product Owner and Product Manager are distinct roles.
+Retain the specialty, technology and explicitly requested seniority. Supply fewer variants or an
+empty list when there are few genuine equivalents.
+When required_technologies is populated, the filters verify those terms in the postings. Use
+ordinary role titles that employers advertise, such as Full Stack Developer or Full Stack Engineer.
 For India, common equivalent spelling Bengaluru/Bangalore can be useful
 when interpreting evidence, but copy the confirmed location exactly. Copy the requested employment
 filter exactly. Choose a recent window between 7 and 90 days and a target within the bounds in

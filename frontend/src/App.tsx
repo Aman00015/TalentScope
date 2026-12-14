@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, CircleAlert, FileText, Plus, Radar } from "lucide-react"
+import { Activity, CircleAlert, FileText, Plus, Radar } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { api } from "./api"
@@ -77,9 +77,6 @@ export function App() {
             disabled={busy || status === "running" || status === "awaiting_clarification"}><Activity size={17} /> Research workspace</button>
           {brief && <a href="#market-brief" className="nav-active"><FileText size={17} /> Market brief</a>}
         </nav>
-        <a className="sidebar-source" href="https://www.adzuna.co.uk/" target="_blank" rel="noreferrer">
-          Data from the Adzuna API <ArrowUpRight size={14} />
-        </a>
       </aside>
 
       <div className="workspace">

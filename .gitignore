@@ -1,16 +1,37 @@
+# Local environment and credentials
 .env
 .env.*
 !.env.example
+
+# Python dependencies, caches and coverage
 .venv*/
 __pycache__/
 *.py[cod]
+*.egg-info/
+.mypy_cache/
 .pytest_cache/
 .ruff_cache/
-.vscode/
+.coverage
+.coverage.*
+htmlcov/
+
+# Frontend dependencies and generated output
 node_modules/
 dist/
+.vite/
+*.tsbuildinfo
+coverage/
 playwright-report/
 test-results/
+
+# Editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
+# Local recordings, report exports and assessment material
 artifacts/
 local-brief/
 Joveo_Talent_Agent_Assessment.pdf

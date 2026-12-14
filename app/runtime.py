@@ -11,6 +11,7 @@ from app.agent.graph import compile_agent, thread_config
 from app.config import Settings
 from app.llm import Models
 from app.services.adzuna import Adzuna
+from app.services.theirstack import TheirStack
 
 Stage = Literal["intake", "planning", "collecting", "analysis", "report"]
 STAGES: dict[str, Stage] = {
@@ -38,7 +39,9 @@ def configure_logging() -> None:
 class AgentRuntime:
     def __init__(self, settings: Settings, client: httpx.Client) -> None:
         self.models = Models(settings)
-        self.graph = compile_agent(settings, self.models, Adzuna(settings, client))
+        adzuna = Adzuna(settings, client) if settings.adzuna_configured else None
+        theirstack = TheirStack(settings, client) if settings.theirstack_configured else None
+        self.graph = compile_agent(settings, self.models, adzuna, theirstack)
 
     def advance(
         self,

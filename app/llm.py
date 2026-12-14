@@ -3,7 +3,8 @@
 import json
 import logging
 from collections.abc import Callable, Sequence
-from time import sleep
+from threading import Lock
+from time import monotonic, sleep
 from typing import Literal, TypeVar
 
 import httpx
@@ -60,7 +61,10 @@ class ProviderFailure(RuntimeError):
             guidance = "Check the configured API keys and model names."
         else:
             guidance = "Try again or check the backend provider logs."
-        return cls(f"Could not complete {operation}. {detail}. {guidance}")
+        problem = next(iter(kinds)) if len(kinds) == 1 else "unknown"
+        if "response" in kinds and kinds <= {"response", "quota"}:
+            problem = "response"
+        return cls(f"Could not complete {operation}. {detail}. {guidance}", problem)
 
 
 def failure_status(error: Exception) -> int | None:
@@ -83,6 +87,14 @@ def failure_problem(error: Exception, status: int | None) -> Problem:
         return "service"
     if isinstance(error, (ValidationError, OutputParserException)):
         return "response"
+    body = getattr(error, "body", None)
+    if status == 400 and isinstance(body, dict):
+        details = body.get("error", body)
+        if isinstance(details, dict) and details.get("code") in (
+            "json_validate_failed",
+            "tool_use_failed",
+        ):
+            return "response"
     if isinstance(
         error, (APITimeoutError, httpx.TimeoutException, httpx2.TimeoutException, TimeoutError)
     ):
@@ -103,6 +115,8 @@ class Models:
         self, settings: Settings, providers: dict[str, BaseChatModel] | None = None
     ) -> None:
         self.attempts = settings.llm_attempts
+        self._quota_until: dict[str, float] = {}
+        self._quota_lock = Lock()
         self.models: dict[str, BaseChatModel] = {}
         if providers is not None:
             self.models = providers
@@ -130,6 +144,9 @@ class Models:
 
     def _invoke(self, name: str, operation: str, call: Callable[[], Result]) -> Result:
         for attempt in range(self.attempts):
+            with self._quota_lock:
+                if monotonic() < self._quota_until.get(name, 0):
+                    raise ProviderFailure(f"{name.title()} is waiting for quota.", "quota")
             try:
                 result = call()
                 logger.info("Model operation %s succeeded via %s", operation, name)
@@ -147,9 +164,19 @@ class Models:
                     attempt + 1,
                 )
                 # Provider error payloads can contain request text or credentials.
-                transient = status is None or status in (408, 409, 429) or status >= 500
-                invalid = isinstance(error, (ValidationError, OutputParserException))
-                if attempt + 1 == self.attempts or not (transient or invalid):
+                if problem == "quota":
+                    headers = getattr(getattr(error, "response", None), "headers", {})
+                    try:
+                        delay = min(60.0, max(1.0, float(headers.get("retry-after", "15"))))
+                    except (ValueError, TypeError):
+                        delay = 15.0
+                    with self._quota_lock:
+                        self._quota_until[name] = max(
+                            self._quota_until.get(name, 0), monotonic() + delay
+                        )
+                    break
+                transient = status is None or status in (408, 409) or status >= 500
+                if attempt + 1 == self.attempts or not (transient or problem == "response"):
                     break
                 sleep(0.5 * 2**attempt)
         raise ProviderFailure(f"{name.title()} could not complete {operation}.", problem) from None
@@ -173,7 +200,10 @@ class Models:
                 runnable = model.with_structured_output(schema, method="json_schema")
                 result = schema.model_validate(runnable.invoke(messages))
                 if validate:
-                    validate(result)
+                    try:
+                        validate(result)
+                    except ValueError as error:
+                        raise OutputParserException(str(error)) from error
                 return result
 
             try:

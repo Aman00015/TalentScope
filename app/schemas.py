@@ -1,7 +1,7 @@
 """Validated contracts for intake, searches and posting extraction."""
 
 from datetime import date
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 from pydantic import (
     AfterValidator,
@@ -43,6 +43,9 @@ PayPeriod = Literal["hourly", "monthly", "annual"]
 PaySource = Literal["disclosed", "provider_estimated", "unknown"]
 Employment = Literal["full_time", "part_time", "permanent", "contract"]
 WorkMode = Literal["remote", "hybrid", "on-site"]
+WebTechnology = Literal["JavaScript", "Node.js", "React", "TypeScript"]
+JobProvider = Literal["adzuna", "theirstack"]
+SearchArea = Literal["market", "remote"]
 
 
 class Schema(BaseModel):
@@ -57,13 +60,24 @@ class HiringRequest(Schema):
     seniority: ShortText | None = None
     employment: Employment | None = None
     work_mode: WorkMode | None = None
+    preferred_work_mode: WorkMode | None = None
+    remote_alternative: bool = False
     currency: Currency | None = None
     requirements: list[ShortText] = Field(default_factory=list, max_length=10)
+    required_technologies: list[WebTechnology] = Field(default_factory=list, max_length=4)
 
 
 class Intake(Schema):
     request: HiringRequest
     questions: list[Question] = Field(default_factory=list, max_length=3)
+    assumptions: list[ShortText] = Field(default_factory=list, max_length=5)
+
+
+class IntakeDraft(Schema):
+    request: HiringRequest
+    role_question: Question | None = None
+    location_question: Question | None = None
+    work_mode_question: Question | None = None
     assumptions: list[ShortText] = Field(default_factory=list, max_length=5)
 
 
@@ -86,6 +100,8 @@ class SearchDraft(Schema):
 
 class SearchPlan(SearchDraft):
     scope: Literal["local", "region", "country"]
+    work_mode: WorkMode | None = None
+    remote_alternative: bool = False
 
     def titles(self, retry: int) -> list[str]:
         count = (3, 5, 7)[retry]
@@ -97,10 +113,12 @@ class SearchPlan(SearchDraft):
 
 class JobPosting(Schema):
     id: ShortText
+    provider: JobProvider = "adzuna"
     title: ShortText
     company: str | None = None
     location: str | None = None
     location_path: list[str] = Field(default_factory=list)
+    location_groups: list[list[str]] = Field(default_factory=list)
     description: str = ""
     published: date | None = None
     salary_min: float | None = Field(default=None, gt=0, allow_inf_nan=False)
@@ -111,6 +129,7 @@ class JobPosting(Schema):
     source_url: WebUrl | None = None
     contract_time: str | None = None
     contract_type: str | None = None
+    work_modes: list[WorkMode] = Field(default_factory=list)
 
 
 class SkillMention(Schema):
@@ -129,6 +148,8 @@ class SkillBatch(Schema):
 
 
 class SearchEvent(TypedDict):
+    provider: NotRequired[JobProvider]
+    area: NotRequired[SearchArea]
     title: str
     page: int
     days: int

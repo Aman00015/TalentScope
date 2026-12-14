@@ -9,8 +9,10 @@ from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 import httpx
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Response
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import Field, StringConstraints, field_validator
 
 from app.agent.search import AgentFailure
@@ -19,7 +21,7 @@ from app.llm import ProviderFailure
 from app.report import MarketBrief, render_markdown
 from app.runtime import AgentRuntime, Stage, configure_logging
 from app.schemas import Clarification, Question, Schema
-from app.services.adzuna import JobsFailure
+from app.services.jobs import JobsFailure
 
 logger = logging.getLogger(__name__)
 RunStatus = Literal["running", "awaiting_clarification", "completed", "failed"]
@@ -158,6 +160,19 @@ def create_app(
             yield
 
     app = FastAPI(title="TalentScope", version="0.1.0", lifespan=lifespan)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request: Request, error: RequestValidationError) -> JSONResponse:
+        # Validation errors can contain the original input, including invalid Unicode.
+        details = [{key: item[key] for key in ("type", "loc", "msg")} for item in error.errors()]
+        # An invalid object key can also appear in the field path.
+        for item in details:
+            item["loc"] = [
+                part.encode("utf-8", "replace").decode("utf-8") if isinstance(part, str) else part
+                for part in item["loc"]
+            ]
+        return JSONResponse(status_code=422, content={"detail": details})
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
@@ -172,6 +187,14 @@ def create_app(
         return {
             "status": "ok",
             "jobs_configured": settings.jobs_configured,
+            "job_providers": [
+                name
+                for name, configured in (
+                    ("adzuna", settings.adzuna_configured),
+                    ("theirstack", settings.theirstack_configured),
+                )
+                if configured
+            ],
             "model_providers": list(app.state.runs.runtime.models.providers),
         }
 

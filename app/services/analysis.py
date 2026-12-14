@@ -7,7 +7,7 @@ from datetime import date
 from statistics import median, quantiles
 
 from app.report import Compensation, Confidence, Demand, Frequency, MarketStatistics, SalaryBand
-from app.schemas import JobPosting, PostingSkills
+from app.schemas import JobPosting, PostingSkills, SkillMention
 from app.services.postings import canonical
 
 SKILL_ALIASES = {
@@ -39,6 +39,92 @@ SKILL_ALIASES = {
 }
 PERIOD_FACTORS = {"hourly": 2080, "monthly": 12, "annual": 1}
 MIN_BAND_OBSERVATIONS = 5
+FALLBACK_TERMS = (
+    {alias: name for alias, name in SKILL_ALIASES.items() if alias not in {"js", "ts"}}
+    | {
+        name.casefold(): name
+        for name in (
+            "Azure",
+            "Basic Life Support",
+            "C#",
+            "C++",
+            "Clinical Documentation",
+            "Design Systems",
+            "Docker",
+            "Electronic Health Records",
+            "Figma",
+            "Git",
+            "Java",
+            "Kubernetes",
+            "Linux",
+            "Medication Administration",
+            "Patient Assessment",
+            "Patient Care",
+            "pandas",
+            "Snowflake",
+            "Spark",
+            "Tableau",
+            "Terraform",
+            "Usability Testing",
+            "Wireframing",
+        )
+    }
+    | {
+        "bls": "Basic Life Support",
+        "ehr": "Electronic Health Records",
+        "visualización de datos": "Data Visualization",
+        "data visualization": "Data Visualization",
+        "data visualisation": "Data Visualization",
+    }
+)
+NONTECHNICAL_TERMS = {
+    name.casefold(): name
+    for name in (
+        "Project Management",
+        "Stakeholder Communication",
+        "Team Leadership",
+        "Written Communication",
+    )
+}
+FALLBACK_TERM = re.compile(
+    r"(?<!\w)(?:"
+    + "|".join(
+        re.escape(term)
+        for term in sorted(FALLBACK_TERMS | NONTECHNICAL_TERMS, key=len, reverse=True)
+    )
+    + r")(?![\w+#])",
+    re.I,
+)
+SKILL_CONTEXT = re.compile(
+    r"\b(?:candidates?|experience|expertise|hands.on|know(?:ledge)?|proficien\w*|requir\w*|"
+    r"qualifications?|certificat\w*|skills?|skilled|must|should|duties|responsibilit\w*|"
+    r"using|you.ll use|you will use|work(?:ing)? with|experiencia|conocimientos?|"
+    r"requisitos?|dominio|habilidades?|certificaci[oó]n)\b",
+    re.I,
+)
+NEGATIVE_CONTEXT = re.compile(
+    r"\b(?:no|not|without)\b.{0,75}\b(?:experience|knowledge|required|necessary|needed)\b|"
+    r"\b(?:not required|not necessary|not needed|no se requiere|no es necesari[oa])\b",
+    re.I,
+)
+
+
+def literal_skills(job: JobPosting) -> PostingSkills:
+    """Match a limited vocabulary to literal requirements when model extraction fails."""
+    skills = {}
+    for phrase in re.split(r"(?<=[.!?;])\s+|\n+", job.description):
+        if not SKILL_CONTEXT.search(phrase) or NEGATIVE_CONTEXT.search(phrase):
+            continue
+        for match in FALLBACK_TERM.finditer(phrase):
+            quote = match[0]
+            if quote in {"excel", "react"}:
+                continue
+            key = quote.casefold()
+            if name := NONTECHNICAL_TERMS.get(key):
+                skills.setdefault(name, SkillMention(name=name, kind="nontechnical", quote=quote))
+            elif name := FALLBACK_TERMS.get(key):
+                skills.setdefault(name, SkillMention(name=name, kind="technical", quote=quote))
+    return PostingSkills(posting_id=job.id, skills=list(skills.values())[:12])
 
 
 def skill_name(name: str) -> str:

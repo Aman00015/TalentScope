@@ -16,6 +16,7 @@ class Settings(BaseModel):
     groq_model: str = "openai/gpt-oss-20b"
     adzuna_app_id: SecretStr = SecretStr("")
     adzuna_app_key: SecretStr = SecretStr("")
+    theirstack_api_key: SecretStr = SecretStr("")
     llm_timeout: float = Field(35, gt=0, le=180)
     llm_attempts: int = Field(2, ge=1, le=4)
     jobs_timeout: float = Field(12, gt=0, le=60)
@@ -47,7 +48,15 @@ class Settings(BaseModel):
         )
 
     @property
-    def jobs_configured(self) -> bool:
+    def adzuna_configured(self) -> bool:
         return bool(
             self.adzuna_app_id.get_secret_value() and self.adzuna_app_key.get_secret_value()
         )
+
+    @property
+    def theirstack_configured(self) -> bool:
+        return bool(self.theirstack_api_key.get_secret_value())
+
+    @property
+    def jobs_configured(self) -> bool:
+        return self.adzuna_configured or self.theirstack_configured

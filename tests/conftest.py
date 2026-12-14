@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from app.agent.graph import compile_agent
 from app.config import Settings
 from app.report import BriefDraft
-from app.schemas import HiringRequest, Intake, JobPosting, SearchDraft, SkillBatch
+from app.schemas import HiringRequest, IntakeDraft, JobPosting, SearchDraft, SkillBatch
 from app.services.adzuna import JobPage
 
 
@@ -18,17 +18,18 @@ class ScriptedModel:
         self.tool_results = []
 
     def structured(self, operation, schema, prompt, payload, validate=None):
-        if schema is Intake:
+        if schema is IntakeDraft:
             if payload["request"] == "Engineer, Texas":
                 answers = " ".join(
                     answer for turn in payload["clarification"] for answer in turn["answers"]
                 ).casefold()
                 if "software" not in answers or "austin" not in answers:
-                    return Intake(
+                    return IntakeDraft(
                         request=HiringRequest(role="Engineer", location="Texas", country="us"),
-                        questions=["Which engineering discipline?", "Which city or statewide?"],
+                        role_question="Which engineering discipline?",
+                        location_question="Which city or statewide?",
                     )
-                return Intake(
+                return IntakeDraft(
                     request=HiringRequest(
                         role="Software Engineer",
                         location="Austin, Texas",
@@ -37,7 +38,7 @@ class ScriptedModel:
                     )
                 )
             if "Sweden" in payload["request"]:
-                return Intake(
+                return IntakeDraft(
                     request=HiringRequest(
                         role="Data Analyst",
                         location="Sweden",
@@ -45,7 +46,7 @@ class ScriptedModel:
                         scope="country",
                     )
                 )
-            return Intake(
+            return IntakeDraft(
                 request=HiringRequest(
                     role="Data Analyst",
                     location="Bangalore",
@@ -55,9 +56,13 @@ class ScriptedModel:
             )
         if schema is SearchDraft:
             request = payload["confirmed_request"]
+            variants = {
+                "Data Analyst": ["Analytics Analyst"],
+                "Software Engineer": ["Software Developer"],
+            }
             result = SearchDraft(
                 primary_title=request["role"],
-                variants=[request["role"] + " Specialist"],
+                variants=variants.get(request["role"], []),
                 country=request["country"],
                 location=request["location"],
                 max_days=30,
@@ -133,7 +138,7 @@ class FixtureJobs:
         self.irrelevant = irrelevant
         self.calls = []
 
-    def search(self, plan, title, page):
+    def search(self, plan, title, page, *, days=None):
         self.calls.append((plan.country, plan.location, title, page))
         start = (page - 1) * self.size
         end = min(page * self.size, self.rows)

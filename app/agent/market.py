@@ -16,9 +16,11 @@ from app.report import (
     Recommendations,
     RunNotes,
 )
-from app.schemas import SkillBatch
+from app.schemas import JobPosting, PostingSkills, SkillBatch
 from app.services.adzuna import MARKETS
-from app.services.analysis import MIN_BAND_OBSERVATIONS, aggregate, confidence
+from app.services.analysis import MIN_BAND_OBSERVATIONS, aggregate, confidence, literal_skills
+from app.services.jobs import JOB_PROVIDERS
+from app.services.postings import relevant_postings, work_mode_match
 
 
 class MarketNodes:
@@ -34,42 +36,53 @@ class MarketNodes:
                 (event["error"] for event in reversed(searches) if event["error"]), None
             )
             raise AgentFailure(
-                last_error or "No valid Adzuna search was executed. Try a more specific request."
+                last_error or "No valid job search was executed. Try a more specific request."
             )
         jobs = [job for job in state["relevant"] if job.description]
         found = []
-        skipped = 0
+        fallback = 0
         for start in range(0, len(jobs), self.settings.batch_size):
             batch = jobs[start : start + self.settings.batch_size]
-            expected = {job.id for job in batch}
-
-            def validate(result: SkillBatch, expected: set[str] = expected) -> None:
-                ids = [posting.posting_id for posting in result.postings]
-                if len(ids) != len(expected) or set(ids) != expected:
-                    raise ValueError("The skill batch must cover each input posting exactly once")
-
-            try:
-                extraction = self.models.structured(
-                    "posting skills extraction",
-                    SkillBatch,
-                    prompts.SKILLS,
-                    {
-                        "postings": [
-                            {"id": job.id, "description": job.description[:700]} for job in batch
-                        ]
-                    },
-                    validate=validate,
-                )
-            except ProviderFailure:
-                skipped += len(batch)
-                continue
-            found.extend(extraction.postings)
+            extractions, local_count = self._extract_skills(batch)
+            found.extend(extractions)
+            fallback += local_count
         notes = list(state["notes"])
-        if skipped:
+        if fallback:
             notes.append(
-                f"Skills could not be extracted from {skipped} postings after provider retries."
+                f"Used a limited skill vocabulary on {fallback} postings after model extraction failed."
             )
-        return {"skills": found, "notes": notes}
+        return {"skills": found, "skills_fallback": fallback, "notes": notes}
+
+    def _extract_skills(
+        self, batch: list[JobPosting], *, allow_split: bool = True
+    ) -> tuple[list[PostingSkills], int]:
+        expected = {job.id for job in batch}
+
+        def validate(result: SkillBatch) -> None:
+            ids = [posting.posting_id for posting in result.postings]
+            if len(ids) != len(expected) or set(ids) != expected:
+                raise ValueError("The skill batch must cover each input posting exactly once")
+
+        try:
+            extraction = self.models.structured(
+                "posting skills extraction",
+                SkillBatch,
+                prompts.SKILLS,
+                {
+                    "postings": [
+                        {"id": job.id, "description": job.description[:700]} for job in batch
+                    ]
+                },
+                validate=validate,
+            )
+            return extraction.postings, 0
+        except ProviderFailure as failure:
+            if allow_split and failure.problem == "response" and len(batch) > 1:
+                middle = len(batch) // 2
+                left, left_count = self._extract_skills(batch[:middle], allow_split=False)
+                right, right_count = self._extract_skills(batch[middle:], allow_split=False)
+                return left + right, left_count + right_count
+            return [literal_skills(job) for job in batch], len(batch)
 
     @staticmethod
     def aggregate(state: AgentState) -> dict:
@@ -109,36 +122,53 @@ class MarketNodes:
             ):
                 raise ValueError("Brief choices must refer to the verified evidence options")
 
-        draft = self.models.structured(
-            "market brief generation",
-            BriefDraft,
-            prompts.BRIEF,
-            {
-                "role": request.role,
-                "location": request.location,
-                "title_options": title_options,
-                "skill_options": skill_options,
-                "available_insights": {
-                    key: value.model_dump(exclude={"posting_ids"})
-                    for key, value in insights.items()
-                },
-            },
-            validate=validate,
-        )
         warnings = [
-            "Search counts can overlap across titles. The Adzuna sample does not measure the whole market.",
+            "Search counts can overlap across titles and providers. The sample does not measure the whole market.",
             "Posting evidence describes employer activity. Candidate supply and time-to-hire were unavailable.",
             "Skill mentions come from available snippets, which can omit requirements.",
         ]
+        try:
+            draft = self.models.structured(
+                "market brief generation",
+                BriefDraft,
+                prompts.BRIEF,
+                {
+                    "role": request.role,
+                    "location": request.location,
+                    "title_options": title_options,
+                    "skill_options": skill_options,
+                    "available_insights": {
+                        key: value.model_dump(exclude={"posting_ids"})
+                        for key, value in insights.items()
+                    },
+                },
+                validate=validate,
+            )
+        except ProviderFailure:
+            draft = BriefDraft(
+                summary_focus="demand",
+                insight_order=list(insights),
+                suggested_title=request.role,
+                priority_skills=list(skill_options)[:5],
+            )
+            warnings.append(
+                "Brief customization was unavailable. The report uses the confirmed title and ranks skills by posting frequency."
+            )
         if len(relevant) < self.settings.min_postings:
             warnings.append(
                 f"Only {len(relevant)} relevant postings met the criteria. "
                 f"The sufficiency threshold is {self.settings.min_postings}."
             )
-        if state.get("search_stopped"):
-            warnings.append(
-                "Search ended early because Adzuna reported an access or rate-limit problem."
+        unverified = None
+        if (work_mode := request.work_mode) and not plan.remote_alternative:
+            otherwise_relevant = relevant_postings(
+                state["unique"],
+                request.model_copy(update={"work_mode": None}),
+                plan,
+                state["retry"],
+                state["as_of"],
             )
+            unverified = sum(work_mode_match(job, work_mode) is None for job in otherwise_relevant)
         for event in state["searches"]:
             if (issue := event["error"]) and issue not in warnings:
                 warnings.append(issue)
@@ -161,32 +191,91 @@ class MarketNodes:
             )
         assumptions = [
             *state["intake"].assumptions,
-            "Structured salaries use the market currency unless Adzuna supplies a currency. "
             "Unknown pay periods are excluded. Compatible monthly and hourly values are annualized "
             "using 12 months and 2,080 hours per year.",
-            "Adzuna non-predicted amounts are treated as employer disclosures when numeric amounts are present.",
         ]
+        providers = list(
+            dict.fromkeys(
+                event.get("provider", "adzuna")
+                for event in state["searches"]
+                if event["error"] is None
+            )
+        )
+        if "adzuna" in providers:
+            assumptions.append(
+                "Adzuna salaries use the market currency when none is supplied. Non-predicted numeric amounts are treated as employer disclosures."
+            )
+        if "theirstack" in providers:
+            assumptions.append(
+                "TheirStack salary amounts have unverified disclosure provenance and are excluded from salary benchmarks."
+            )
         if request.work_mode or request.seniority:
             assumptions.append(
-                "Work mode and seniority are checked only when visible in the returned ad fields."
+                "Work mode uses provider workplace tags or posting text. Seniority is checked against the title."
             )
         counts = [
             row["reported_count"] for row in state["searches"] if row["reported_count"] is not None
         ]
+        attribution, attribution_url = JOB_PROVIDERS[providers[0]]
+        detail = insights[draft.summary_focus].description
+        if request.work_mode and not relevant and not plan.remote_alternative:
+            detail = (
+                f"No postings met the confirmed criteria with verified {request.work_mode} work."
+            )
+        if unverified:
+            noun = "posting matched" if unverified == 1 else "postings matched"
+            message = f"{unverified} {noun} the other criteria with an unverified work arrangement."
+            if relevant:
+                warnings.append(message)
+            else:
+                detail += f" {message}"
+        preferred = request.preferred_work_mode
+        preferred_count = None
+        if preferred:
+            preferred_count = sum(work_mode_match(job, preferred) is True for job in relevant)
+            detail += f" {preferred.capitalize()} was a preference. {preferred_count} of {len(relevant)} matching postings verified it."
+        remote_country = plan.country.upper() if plan.remote_alternative else None
+        if remote_country and not any(
+            event.get("area") == "remote" and event["error"] is None for event in state["searches"]
+        ):
+            warnings.append("The search for remote alternatives could not be completed.")
+        market = f"{request.location} or nationwide remote" if remote_country else request.location
+        stack = (
+            f" requiring {', '.join(request.required_technologies)}"
+            if request.required_technologies
+            else ""
+        )
+        requested_modes = dict.fromkeys(
+            mode
+            for mode in (request.work_mode, preferred, "remote" if remote_country else None)
+            if mode
+        )
+        sources = []
+        for job in relevant:
+            modes = job.work_modes or [
+                mode for mode in requested_modes if work_mode_match(job, mode) is True
+            ]
+            sources.append(Evidence.from_posting(job, state["annual_salaries"].get(job.id), modes))
+        verified_stack = request.required_technologies if relevant else []
+        priority_skills = list(dict.fromkeys([*verified_stack, *draft.priority_skills]))[:5]
         brief = MarketBrief(
             request=state["request_text"],
             role=request.role,
             location=request.location,
+            remote_alternative_country=remote_country,
             as_of=state["as_of"],
+            attribution=attribution,
+            attribution_url=attribution_url,
+            data_providers=providers,
             summary=(
-                f"The Adzuna search analysed {len(relevant)} relevant postings for {request.role} in {request.location}.",
-                insights[draft.summary_focus].description,
+                f"The search analysed {len(relevant)} relevant postings for {request.role} in {market}{stack}.",
+                detail,
             ),
             insights=[insights[key] for key in draft.insight_order],
             statistics=stats,
             recommendations=Recommendations(
                 title=draft.suggested_title,
-                priority_skills=draft.priority_skills,
+                priority_skills=priority_skills,
                 salary=pay.band if pay.usable >= MIN_BAND_OBSERVATIONS else None,
             ),
             outlook=outlook(state),
@@ -198,12 +287,13 @@ class MarketNodes:
                 warnings=warnings,
                 unique_retrieved=len(state["unique"]),
                 analysed=len(relevant),
+                work_mode_unverified=unverified,
+                preferred_work_mode=preferred,
+                preferred_work_mode_confirmed=preferred_count,
                 api_reported_max=max(counts, default=None),
                 broadening_retries=state["retry"],
             ),
-            sources=[
-                Evidence.from_posting(job, state["annual_salaries"].get(job.id)) for job in relevant
-            ],
+            sources=sources,
         )
         return {"report": brief}
 
@@ -277,6 +367,7 @@ def build_insights(state: AgentState) -> dict[str, Insight]:
             f"{top.name} appeared in {top.count} of {n} relevant postings ({top.percent:.1f}%).",
             top.posting_ids,
             stats.skills_coverage / n,
+            consistent=not state.get("skills_fallback"),
         )
     return results
 
@@ -285,6 +376,11 @@ def outlook(state: AgentState) -> Outlook:
     """Describe posting-side competition without claiming labour supply or time-to-hire."""
     stats = state["statistics"].demand
     active_employers = sum(row.count >= 2 for row in stats.employers)
+    if stats.recent >= 30 and stats.recent * 2 >= stats.dated and active_employers >= 5:
+        return Outlook(
+            classification="Hard to fill",
+            reason="Many recent ads and several repeat advertisers indicate high demand-side pressure; candidate supply is unknown.",
+        )
     if stats.recent >= 15 and active_employers >= 3:
         return Outlook(
             classification="Competitive",
@@ -301,5 +397,6 @@ def outlook(state: AgentState) -> Outlook:
         )
     return Outlook(
         classification="Competitive",
-        reason="Planning baseline only: the sample has insufficient evidence to establish hiring difficulty.",
+        reason="Using Competitive as a planning baseline until stronger evidence establishes hiring difficulty.",
+        provisional=True,
     )

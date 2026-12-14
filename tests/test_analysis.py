@@ -10,10 +10,11 @@ from app.services.analysis import (
     annual_salary,
     compensation,
     confidence,
+    literal_skills,
     skill_frequencies,
     skill_name,
 )
-from app.services.postings import relevant_postings, unique_postings
+from app.services.postings import relevant_postings, unique_postings, work_mode_match
 
 TODAY = date(2026, 12, 12)
 
@@ -119,6 +120,176 @@ def test_relevance_protects_role_market_and_requirements():
     ]
     assert [entry.id for entry in relevant_postings(entries, request, plan, 0, TODAY)] == ["1"]
     assert [entry.id for entry in relevant_postings(entries, request, plan, 1, TODAY)] == ["1", "6"]
+
+
+@pytest.mark.parametrize("location", ["Portland, Maine", "Portland ME", "Portland, ME, USA"])
+def test_relevance_requires_city_and_state_from_the_same_location(location):
+    plan = SearchPlan(
+        primary_title="Data Analyst",
+        location=location,
+        country="us",
+        scope="local",
+        max_days=30,
+        target=8,
+    )
+    entries = [
+        job("right", location="Portland", location_path=["United States", "Maine", "Portland"]),
+        job("wrong", location="Portland, Oregon"),
+        job("unknown", location="Portland"),
+        job(
+            "split",
+            location="Portland, Oregon",
+            location_groups=[["Portland, Oregon"], ["Augusta, Maine"]],
+        ),
+        job(
+            "multi",
+            location="Portland, Oregon",
+            location_groups=[["Portland, Oregon"], ["Portland, ME"]],
+        ),
+    ]
+    assert relevant_postings(entries, HiringRequest(role="Data Analyst"), plan, 0, TODAY) == [
+        entries[0],
+        entries[4],
+    ]
+
+
+def test_fallback_skills_use_literal_requirements_and_merge_aliases():
+    entry = job(
+        description="Experience with Postgres, PostgreSQL and Python. Java is not required. We sell Docker products."
+    )
+    skills = literal_skills(entry).skills
+    assert [(skill.name, skill.quote) for skill in skills] == [
+        ("PostgreSQL", "Postgres"),
+        ("Python", "Python"),
+    ]
+
+
+def test_fallback_skills_support_literal_spanish_and_nontechnical_mentions():
+    entry = job(
+        description="Se requiere experiencia en visualización de datos y Excel. Required skills include stakeholder communication."
+    )
+    assert [(skill.name, skill.kind, skill.quote) for skill in literal_skills(entry).skills] == [
+        ("Data Visualization", "technical", "visualización de datos"),
+        ("Excel", "technical", "Excel"),
+        ("Stakeholder Communication", "nontechnical", "stakeholder communication"),
+    ]
+
+
+def test_hybrid_office_days_do_not_satisfy_an_on_site_requirement():
+    entry = job(description="This is a hybrid job with two on-site days per week.")
+    assert work_mode_match(entry, "hybrid") is True
+    assert work_mode_match(entry, "on-site") is False
+
+
+@pytest.mark.parametrize(
+    ("role", "matching", "unrelated"),
+    [
+        ("Software Engineer", "Staff Software Developer II", "Software Engineer, Backend"),
+        ("Software Engineer", "Software Development Engineer", "Software Engineer in Test"),
+        ("Software Engineer", "Sr. Software Engineer", "Software Engineer Intern"),
+        ("Backend Engineer", "Senior Back-end Software Developer", "Software Engineer"),
+        ("Backend Engineer", "Backend Engineer, Data Platform", "Backend and Frontend Engineer"),
+        ("Frontend Developer", "Front-end Engineer", "Frontend Engineering Manager"),
+        ("Full Stack Engineer", "Senior Fullstack Software Developer", "Backend Engineer"),
+        ("Full Stack Engineer", "Full Stack Engineer (Frontend/Backend)", "Frontend Engineer"),
+        ("Senior Data Analyst", "Sr. Analytics Analyst", "Junior Data Analyst"),
+        ("C++ Developer", "Senior C++ Developer", "C# Developer"),
+        ("C++ Developer", "Senior C++ Software Engineer", "C# Software Engineer"),
+        ("C# Developer", "C# Developer (.NET)", "C Developer"),
+        ("QA Engineer", "Quality Assurance Engineer", "Quality Engineer"),
+        ("Site Reliability Engineer", "Senior SRE", "DevOps Engineer"),
+        ("Product Manager", "Senior Product Manager", "Product Owner"),
+        ("Registered Nurse", "RN - Intensive Care", "Nurse Practitioner"),
+        ("Staff Accountant", "Staff Accountant", "Senior Accountant"),
+        ("Lead Generation Specialist", "Lead Generation Specialist", "Generation Specialist"),
+    ],
+)
+def test_role_relevance_uses_confirmed_title_even_with_old_search_plans(role, matching, unrelated):
+    plan = SearchPlan(
+        primary_title=unrelated,
+        variants=[role],
+        location="Bangalore",
+        country="in",
+        scope="local",
+        max_days=30,
+        target=8,
+    )
+    entries = [job("1", title=matching), job("2", title=unrelated)]
+    assert relevant_postings(entries, HiringRequest(role=role), plan, 0, TODAY) == entries[:1]
+
+
+def test_web_stack_evidence_supports_mern_and_distinguishes_react_native():
+    plan = SearchPlan(
+        primary_title="Full Stack Developer",
+        location="Bangalore",
+        country="in",
+        scope="local",
+        max_days=30,
+        target=8,
+    )
+    request = HiringRequest(
+        role=plan.primary_title, required_technologies=["JavaScript", "Node.js", "React"]
+    )
+    entries = [
+        job("mern", title="MERN Stack Engineer", description="Build customer-facing applications."),
+        job("qualified", title="JavaScript Developer - React.js / Node.js", description=""),
+        job(
+            "native",
+            title="Full Stack Developer",
+            description="Develop Node.js services and React Native mobile applications.",
+        ),
+        job(
+            "react-only",
+            title="Full Stack Developer",
+            description="React and JavaScript with a Java backend.",
+        ),
+        job(
+            "same-title-wrong-role",
+            title="IT Trainer",
+            description="Teach Node.js, React, and JavaScript.",
+        ),
+    ]
+    assert relevant_postings(entries, request, plan, 0, TODAY) == entries[:2]
+
+
+def test_deduplication_preserves_programming_language_in_titles():
+    description = (
+        "A shared recruiting template with identical wording about benefits and company culture."
+    )
+    entries = [
+        job("1", title="C++ Developer", description=description),
+        job("2", title="C# Developer", description=description),
+    ]
+    assert unique_postings(entries) == entries
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ({"description": "Build hybrid cloud products."}, None),
+        ({"description": "Work location: hybrid."}, True),
+        ({"title": "Data Analyst (Hybrid)"}, True),
+        ({"description": "There is no hybrid work option."}, False),
+        ({"description": "This is a fully remote role."}, False),
+        ({"description": "Work in a cross-functional team.", "work_modes": ["hybrid"]}, True),
+    ],
+)
+def test_hybrid_work_mode_evidence(values, expected):
+    assert work_mode_match(job(**values), "hybrid") is expected
+
+
+def test_internship_level_accepts_intern_posting_titles():
+    request = HiringRequest(role="Software Development Engineer Intern", seniority="Internship")
+    plan = SearchPlan(
+        primary_title=request.role,
+        location="Bangalore",
+        country="in",
+        scope="local",
+        max_days=30,
+        target=8,
+    )
+    entry = job(title="Software Engineering Intern")
+    assert relevant_postings([entry], request, plan, 0, TODAY) == [entry]
 
 
 def test_compensation_quartiles_and_disclosure():

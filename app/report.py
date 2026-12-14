@@ -6,7 +6,16 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.schemas import Clarification, JobPosting, Schema, SearchEvent, WebUrl
+from app.schemas import (
+    Clarification,
+    JobPosting,
+    JobProvider,
+    Schema,
+    SearchEvent,
+    WebUrl,
+    WorkMode,
+)
+from app.services.jobs import JOB_PROVIDERS
 
 Confidence = Literal["High", "Medium", "Low"]
 Category = Literal["demand", "employers", "compensation", "skills"]
@@ -73,24 +82,41 @@ class Recommendations(Schema):
 class Outlook(Schema):
     classification: Classification
     reason: str
+    provisional: bool = False
 
 
 class Evidence(Schema):
     id: str
+    provider: JobProvider = "adzuna"
     title: str
     company: str | None
     location: str | None
     published: date | None
     source_url: WebUrl | None
     annual_disclosed_salary: float | None
+    work_modes: list[WorkMode] = Field(default_factory=list)
 
     @classmethod
-    def from_posting(cls, posting: JobPosting, annual_salary: float | None) -> "Evidence":
+    def from_posting(
+        cls,
+        posting: JobPosting,
+        annual_salary: float | None,
+        work_modes: list[WorkMode] | None = None,
+    ) -> "Evidence":
         return cls(
             **posting.model_dump(
-                include={"id", "title", "company", "location", "published", "source_url"}
+                include={
+                    "id",
+                    "provider",
+                    "title",
+                    "company",
+                    "location",
+                    "published",
+                    "source_url",
+                }
             ),
             annual_disclosed_salary=annual_salary,
+            work_modes=posting.work_modes if work_modes is None else work_modes,
         )
 
 
@@ -102,6 +128,9 @@ class RunNotes(Schema):
     warnings: list[str]
     unique_retrieved: int
     analysed: int
+    work_mode_unverified: int | None = None
+    preferred_work_mode: WorkMode | None = None
+    preferred_work_mode_confirmed: int | None = None
     api_reported_max: int | None
     broadening_retries: int
 
@@ -117,9 +146,11 @@ class MarketBrief(Schema):
     request: str
     role: str
     location: str
+    remote_alternative_country: str | None = None
     as_of: date
-    attribution: Literal["The Adzuna API"] = "The Adzuna API"
-    attribution_url: Literal["https://www.adzuna.co.uk/"] = "https://www.adzuna.co.uk/"
+    attribution: str = "The Adzuna API"
+    attribution_url: WebUrl = "https://www.adzuna.co.uk/"
+    data_providers: list[JobProvider] = Field(default_factory=list)
     summary: tuple[str, str]
     insights: list[Insight]
     recommendations: Recommendations
@@ -149,12 +180,16 @@ def render_markdown(brief: MarketBrief) -> str:
     disclosure = (
         f"{pay.disclosure_percent:.1f}%" if pay.disclosure_percent is not None else "Unavailable"
     )
+    attributions = [JOB_PROVIDERS[provider] for provider in brief.data_providers] or [
+        (brief.attribution, brief.attribution_url)
+    ]
+    attribution_links = ", ".join(f"[{name}]({url})" for name, url in attributions)
     lines = [
         f"# {_text(brief.role)} · {_text(brief.location)}",
         "",
         f"- **Hiring request** · {_text(brief.request)}",
         f"- **As of** · {brief.as_of.isoformat()}",
-        f"- **Source** · [{brief.attribution}]({brief.attribution_url})",
+        f"- **Data sources** · {attribution_links}",
         "",
         "## Market summary",
         "",
@@ -188,7 +223,7 @@ def render_markdown(brief: MarketBrief) -> str:
         "",
         "## Market statistics",
         "",
-        f"- Adzuna maximum reported count for one query: {notes.api_reported_max if notes.api_reported_max is not None else 'Unavailable'}. Search counts may overlap.",
+        f"- Largest count reported for one query: {notes.api_reported_max if notes.api_reported_max is not None else 'Unavailable'}. Search counts may overlap.",
         f"- Unique retrieved: {notes.unique_retrieved}. Relevant analysed: {notes.analysed}.",
         f"- Posted in the last 14 days: {stats.demand.recent} of {stats.demand.dated} dated ads.",
         "- Posting dates by month: "
@@ -232,8 +267,9 @@ def render_markdown(brief: MarketBrief) -> str:
             if search["reported_count"] is not None
             else ""
         )
+        area = " · nationwide remote" if search.get("area") == "remote" else ""
         lines.append(
-            f"- {_text(search['title'])}, page {search['page']} "
+            f"- {JOB_PROVIDERS[search.get('provider', 'adzuna')][0]}{area} · {_text(search['title'])}, page {search['page']} "
             f"({search['days']}-day analysis window): {_text(outcome)}{reported}."
         )
     lines += ["", "## Supporting postings", ""]
@@ -246,6 +282,8 @@ def render_markdown(brief: MarketBrief) -> str:
                 source.company,
                 source.location,
                 source.published.isoformat() if source.published else None,
+                ", ".join(source.work_modes),
+                JOB_PROVIDERS[source.provider][0],
             )
             if value
         )

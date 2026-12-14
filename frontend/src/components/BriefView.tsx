@@ -2,10 +2,14 @@ import { ArrowUpRight, Building2, ChartNoAxesColumnIncreasing, CircleDollarSign,
 import { lazy, Suspense, useRef, useState, type ReactNode } from "react"
 
 import { api } from "../api"
-import type { Brief, SalaryBand } from "../types"
+import type { Brief, JobProvider, SalaryBand } from "../types"
 import { Button } from "./ui/button"
 
 const FrequencyChart = lazy(() => import("./FrequencyChart"))
+const jobProviders: Record<JobProvider, { name: string; url: string }> = {
+  adzuna: { name: "The Adzuna API", url: "https://www.adzuna.co.uk/" },
+  theirstack: { name: "TheirStack", url: "https://theirstack.com/" },
+}
 const money = (value: number, currency: string) => new Intl.NumberFormat(undefined, {
   style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0,
 }).format(value)
@@ -24,11 +28,17 @@ function Metric({ icon, label, value, detail }: {
 export function BriefView({ brief, thread }: { brief: Brief; thread: string }) {
   const { run_notes: notes, statistics: stats, recommendations } = brief
   const pay = stats.compensation
+  const remoteCountry = brief.remote_alternative_country
+    ? new Intl.DisplayNames(["en"], { type: "region" }).of(brief.remote_alternative_country)
+    : null
   const [selected, setSelected] = useState<string[] | null>(null)
   const [limit, setLimit] = useState(10)
   const [skillsKind, setSkillsKind] = useState<"technical" | "nontechnical">("technical")
   const evidence = useRef<HTMLElement>(null)
   const sources = selected ? brief.sources.filter((source) => selected.includes(source.id)) : brief.sources
+  const attributions = brief.data_providers?.length
+    ? brief.data_providers.map((provider) => jobProviders[provider])
+    : [{ name: brief.attribution, url: brief.attribution_url }]
   const skillRows = stats.skills.filter((skill) => skill.kind === skillsKind)
 
   return (
@@ -36,7 +46,7 @@ export function BriefView({ brief, thread }: { brief: Brief; thread: string }) {
       <section className="panel brief-header" aria-labelledby="brief-title">
         <div className="brief-heading">
           <div>
-            <div className="brief-location"><MapPin size={15} /> {brief.location} <span>·</span> {brief.as_of}</div>
+            <div className="brief-location"><MapPin size={15} /> {brief.location}{remoteCountry ? ` or remote within ${remoteCountry}` : ""} <span>·</span> {brief.as_of}</div>
             <h1 id="brief-title">{brief.role}</h1>
           </div>
           <div className="flex flex-wrap gap-2" aria-label="Download brief">
@@ -47,7 +57,7 @@ export function BriefView({ brief, thread }: { brief: Brief; thread: string }) {
         <p>{brief.summary.join(" ")}</p>
         <div className="outlook">
           <Target size={20} />
-          <div><strong>{brief.outlook.classification}</strong><p>{brief.outlook.reason}</p></div>
+          <div><strong>{brief.outlook.classification}{brief.outlook.provisional ? " (provisional)" : ""}</strong><p>{brief.outlook.reason}</p></div>
         </div>
       </section>
 
@@ -124,7 +134,8 @@ export function BriefView({ brief, thread }: { brief: Brief; thread: string }) {
       <section className="panel content-panel" id="evidence" ref={evidence} tabIndex={-1} aria-labelledby="evidence-title">
         <div className="evidence-heading">
           <div><h2 id="evidence-title">Supporting postings</h2><p className="section-note">
-            {sources.length} {selected ? "supporting" : "relevant"} postings · <a href={brief.attribution_url} target="_blank" rel="noreferrer">{brief.attribution}</a>
+            {sources.length} {selected ? "supporting" : "relevant"} postings
+            {attributions.map(({ name, url }) => <span key={url}> · <a href={url} target="_blank" rel="noreferrer">{name}</a></span>)}
           </p></div>
           {selected && <Button size="small" variant="outline" onClick={() => { setSelected(null); setLimit(10) }}>Show all postings</Button>}
         </div>
@@ -134,7 +145,9 @@ export function BriefView({ brief, thread }: { brief: Brief; thread: string }) {
               <li key={source.id}>
                 <div>
                   {source.source_url ? <a href={source.source_url} target="_blank" rel="noreferrer">{source.title} <ArrowUpRight size={14} /></a> : <strong>{source.title}</strong>}
-                  <p>{[source.company, source.location, source.published].filter(Boolean).join(" · ") || "Listing details unavailable"}</p>
+                  <p>{[source.company, source.location, source.published, source.work_modes?.join(", "),
+                    attributions.length > 1 ? jobProviders[source.provider ?? "adzuna"].name : null,
+                  ].filter(Boolean).join(" · ") || "Listing details unavailable"}</p>
                 </div>
                 <span className="source-id">#{source.id}</span>
               </li>
@@ -147,7 +160,7 @@ export function BriefView({ brief, thread }: { brief: Brief; thread: string }) {
       <section className="panel content-panel" id="run-notes" aria-labelledby="notes-title">
         <h2 id="notes-title">Run notes</h2>
         <dl className="run-counts">
-          <div><dt>Largest Adzuna query count</dt><dd>{notes.api_reported_max?.toLocaleString() ?? "Unavailable"}</dd></div>
+          <div><dt>Largest provider query count</dt><dd>{notes.api_reported_max?.toLocaleString() ?? "Unavailable"}</dd></div>
           <div><dt>Unique retrieved</dt><dd>{notes.unique_retrieved}</dd></div>
           <div><dt>Relevant analysed</dt><dd>{notes.analysed}</dd></div>
           <div><dt>Broadening retries</dt><dd>{notes.broadening_retries}</dd></div>
@@ -164,7 +177,7 @@ export function BriefView({ brief, thread }: { brief: Brief; thread: string }) {
         <details><summary>Search activity</summary><ul>
           {notes.modifications.map((note) => <li key={note}>{note}</li>)}
           {notes.searches.map((search, index) => <li key={index}>
-            {search.title}, page {search.page} · {search.error ?? `${search.returned} retrieved; API reported ${search.reported_count ?? "unavailable"}`}
+            {jobProviders[search.provider ?? "adzuna"].name}{search.area === "remote" ? " · nationwide remote" : ""} · {search.title}, page {search.page} · {search.error ?? `${search.returned} retrieved; API reported ${search.reported_count ?? "unavailable"}`}
           </li>)}
         </ul></details>
       </section>

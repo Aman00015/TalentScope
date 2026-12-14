@@ -9,11 +9,13 @@ from app.agent.search import SearchNodes
 from app.agent.state import AgentState
 from app.config import Settings
 from app.llm import Models
-from app.services.adzuna import Adzuna
+from app.services.jobs import JobSource
 
 
-def compile_agent(settings: Settings, models: Models, jobs: Adzuna):
-    nodes = SearchNodes(settings, models, jobs)
+def compile_agent(
+    settings: Settings, models: Models, jobs: JobSource | None, theirstack: JobSource | None = None
+):
+    nodes = SearchNodes(settings, models, jobs, theirstack)
     market = MarketNodes(settings, models)
     graph = StateGraph(AgentState)
     graph.add_node("interpret", nodes.interpret)

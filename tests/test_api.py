@@ -1,3 +1,4 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
@@ -66,6 +67,28 @@ def test_unknown_and_invalid_run_ids(client):
     assert client.get(f"/api/runs/{uuid4()}").status_code == 404
     assert client.get("/api/runs/invalid").status_code == 422
     assert client.post("/api/runs", json={"request": "  "}).status_code == 422
+
+
+def test_invalid_unicode_returns_a_readable_validation_error(client):
+    headers = {"Content-Type": "application/json"}
+    malformed = "\ud800"
+    for body in (
+        {"request": f"Data Analyst {malformed}"},
+        {"request": "Engineer, Texas", malformed: 1},
+    ):
+        response = client.post("/api/runs", content=json.dumps(body), headers=headers)
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"][0] == "body"
+    run = client.post("/api/runs", json={"request": "Engineer, Texas"}).json()
+    assert (
+        client.post(
+            f"/api/runs/{run['thread_id']}/resume",
+            content=json.dumps({"round": 1, "answers": [f"Austin {malformed}", "Software"]}),
+            headers=headers,
+        ).status_code
+        == 422
+    )
+    assert client.get(f"/api/runs/{run['thread_id']}").json()["status"] == "awaiting_clarification"
 
 
 def test_concurrent_resume_only_claims_once(settings, agent):

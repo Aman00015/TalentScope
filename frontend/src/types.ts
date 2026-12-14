@@ -31,7 +31,11 @@ export interface SalaryBand {
   p75: number | null
 }
 
+export type JobProvider = "adzuna" | "theirstack"
+
 interface Search {
+  provider?: JobProvider
+  area?: "market" | "remote"
   title: string
   page: number
   days: number
@@ -46,9 +50,11 @@ export interface Brief {
   request: string
   role: string
   location: string
+  remote_alternative_country?: string | null
   as_of: string
   attribution: string
   attribution_url: string
+  data_providers?: JobProvider[]
   summary: [string, string]
   insights: {
     category: string
@@ -58,7 +64,7 @@ export interface Brief {
     supporting_count: number
     posting_ids: string[]
   }[]
-  outlook: { classification: "Favourable" | "Competitive" | "Hard to fill"; reason: string }
+  outlook: { classification: "Favourable" | "Competitive" | "Hard to fill"; reason: string; provisional?: boolean }
   recommendations: { title: string; salary: SalaryBand | null; priority_skills: string[] }
   statistics: {
     demand: {
@@ -89,16 +95,21 @@ export interface Brief {
     warnings: string[]
     unique_retrieved: number
     analysed: number
+    work_mode_unverified?: number | null
+    preferred_work_mode?: "remote" | "hybrid" | "on-site" | null
+    preferred_work_mode_confirmed?: number | null
     api_reported_max: number | null
     broadening_retries: number
   }
   sources: {
     id: string
+    provider?: JobProvider
     title: string
     company: string | null
     location: string | null
     published: string | null
     source_url: string | null
     annual_disclosed_salary: number | null
+    work_modes?: string[]
   }[]
 }

@@ -11,6 +11,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error("Could not reach TalentScope. Check your connection and try again.")
   }
   if (!response.ok) {
+    if (path === "/api/runs" && response.status === 404) {
+      throw new Error("The configured server does not expose the TalentScope API. Check that the backend is running and the frontend points to its port.")
+    }
     const error: { detail?: unknown } | null = await response.json().catch(() => null)
     const detail = error?.detail
     throw new Error(typeof detail === "string" ? detail : `The request failed (HTTP ${response.status}).`)
