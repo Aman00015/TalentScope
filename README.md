@@ -53,6 +53,14 @@ Configure at least one jobs provider. To enable TheirStack, create an API key in
 
 Vite proxies API requests to port 8765 in development and local preview. If you run the API on a different port, set `TALENTSCOPE_API_TARGET` in the frontend environment to its full origin, then restart Vite. For a separately served production build, serve the SPA and API on the same origin or set `VITE_API_BASE_URL` at build time and configure CORS on the API.
 
+## Vercel Services
+
+In Vercel, use the repository root as the Root Directory and select **Services** as the framework preset. Set your model and jobs provider credentials in the Vercel project's environment variables. The browser uses same-origin API URLs. The gateway receives `TALENTSCOPE_API_URL` from Vercel at runtime through its binding to FastAPI.
+
+Run `vercel dev --local` from the repository root to start all services with local settings, or use `vercel dev` with a linked project. The Vite localhost proxy is disabled in this mode so `/api/runs` requests go through the gateway.
+
+The backend stores run status, reports, and clarification checkpoints in process memory. A deployed run can disappear if Vercel restarts its instance or sends a follow-up request to another instance. Reliable production runs require shared, durable storage.
+
 ## API
 
 | Endpoint | Behavior |

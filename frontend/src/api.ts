@@ -12,7 +12,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     if (path === "/api/runs" && response.status === 404) {
-      throw new Error("The configured server does not expose the TalentScope API. Check that the backend is running and the frontend points to its port.")
+      throw new Error("The TalentScope API route is unavailable. Check the frontend and backend routing.")
     }
     const error: { detail?: unknown } | null = await response.json().catch(() => null)
     const detail = error?.detail

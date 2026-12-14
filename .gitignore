@@ -16,6 +16,7 @@ __pycache__/
 htmlcov/
 
 # Frontend dependencies and generated output
+.vercel/
 node_modules/
 dist/
 .vite/

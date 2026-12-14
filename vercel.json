@@ -1,0 +1,27 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "framework": "fastapi",
+      "entrypoint": "app.main:app"
+    },
+    "frontend": {
+      "root": "frontend",
+      "framework": "vite",
+      "devCommand": "npm run dev -- --mode vercel --port $PORT"
+    },
+    "gateway": {
+      "root": "gateway",
+      "framework": "hono",
+      "entrypoint": "index.js",
+      "bindings": [
+        { "type": "service", "service": "app", "format": "url", "env": "TALENTSCOPE_API_URL" }
+      ]
+    }
+  },
+  "rewrites": [
+    { "source": "/api/runs/:path*", "destination": { "service": "gateway" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
+}

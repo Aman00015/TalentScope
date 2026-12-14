@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
-    server: { proxy, strictPort: true },
+    server: { proxy: mode === "vercel" ? undefined : proxy, strictPort: true },
     preview: { proxy, strictPort: true },
   }
 })
