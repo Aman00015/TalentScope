@@ -2,83 +2,76 @@
   "request": "Engineer, Texas",
   "role": "Software Engineer",
   "location": "Austin, Texas",
-  "as_of": "2026-12-12",
+  "remote_alternative_country": null,
+  "as_of": "2026-12-14",
   "attribution": "The Adzuna API",
   "attribution_url": "https://www.adzuna.co.uk/",
+  "data_providers": [
+    "adzuna"
+  ],
   "summary": [
-    "The Adzuna search analysed 37 relevant postings for Software Engineer in Austin, Texas.",
-    "13 of 37 dated postings appeared in the last 14 days."
+    "The search analysed 39 relevant postings for Software Engineer in Austin, Texas.",
+    "11 of 39 dated postings appeared in the last 14 days."
   ],
   "insights": [
     {
       "category": "demand",
       "title": "Demand and recency",
-      "description": "13 of 37 dated postings appeared in the last 14 days.",
+      "description": "11 of 39 dated postings appeared in the last 14 days.",
       "confidence": "High",
-      "supporting_count": 37,
+      "supporting_count": 39,
       "posting_ids": [
-        "5996272974",
         "5996272946",
         "5975947797",
         "5994422570",
-        "5995042698",
-        "5981041986",
-        "5984813620",
-        "5994557025",
-        "5981247370",
-        "5936556819",
-        "5970130327",
-        "5975852240",
-        "6001012042",
-        "5997194182",
-        "5997432173",
-        "5938081891",
-        "5952734098",
-        "5960123652",
-        "5930671537",
-        "5945418842",
-        "5978026926",
-        "5960346221",
-        "5960189651",
-        "5981041105",
-        "5989359674",
-        "5992715128",
-        "5989350206",
-        "5981041998",
-        "5938248838",
-        "5979973245",
-        "5967726757",
-        "5991018647",
-        "5960703387",
-        "5967656834",
-        "5933365246",
-        "5977119052",
-        "5947808229"
-      ]
-    },
-    {
-      "category": "skills",
-      "title": "Frequently requested skills",
-      "description": "Software testing appeared in 3 of 37 relevant postings (8.1%).",
-      "confidence": "Low",
-      "supporting_count": 3,
-      "posting_ids": [
-        "6001012042",
-        "5997194182",
-        "5977119052"
+        "5964988857",
+        "5980531765",
+        "5966895741",
+        "5968756436",
+        "5949042816",
+        "5992379691",
+        "5962559172",
+        "5990880841",
+        "5952603046",
+        "5978737827",
+        "6001194900",
+        "5936346002",
+        "5955524814",
+        "5995633171",
+        "5962938146",
+        "5962854223",
+        "5946537761",
+        "5989355920",
+        "6003622089",
+        "5969103409",
+        "5998967840",
+        "5946041881",
+        "5962828147",
+        "5982311045",
+        "5955114647",
+        "5971788515",
+        "5964287802",
+        "5999600918",
+        "5946669114",
+        "5945437176",
+        "5933014501",
+        "5964378602",
+        "5952853395",
+        "5955437289",
+        "5953797035",
+        "5998267184"
       ]
     },
     {
       "category": "employers",
       "title": "Hiring employers",
-      "description": "Base Power Company had the most sampled ads, with 4.",
+      "description": "Procore Technologies had the most sampled ads, with 3.",
       "confidence": "Low",
-      "supporting_count": 4,
+      "supporting_count": 3,
       "posting_ids": [
-        "5960123652",
-        "5978026926",
-        "5960346221",
-        "5960189651"
+        "5946537761",
+        "5989355920",
+        "5969103409"
       ]
     },
     {
@@ -91,80 +84,75 @@
         "5975947797",
         "5994422570"
       ]
+    },
+    {
+      "category": "skills",
+      "title": "Frequently requested skills",
+      "description": "C++ appeared in 1 of 39 relevant postings (2.6%).",
+      "confidence": "Low",
+      "supporting_count": 1,
+      "posting_ids": [
+        "5998967840"
+      ]
     }
   ],
   "recommendations": {
     "title": "Software Engineer",
     "salary": null,
     "priority_skills": [
-      "Software testing",
-      "Debugging",
-      "Full Stack Engineering",
-      "Go",
-      "Machine learning"
+      "C++"
     ]
   },
   "outlook": {
     "classification": "Competitive",
-    "reason": "Planning baseline only: the sample has insufficient evidence to establish hiring difficulty."
+    "reason": "Using Competitive as a planning baseline until stronger evidence establishes hiring difficulty.",
+    "provisional": true
   },
   "statistics": {
     "demand": {
-      "dated": 37,
-      "recent": 13,
+      "dated": 39,
+      "recent": 11,
       "date_distribution": {
-        "2026-10": 7,
-        "2026-11": 17,
-        "2026-12": 13
+        "2026-10": 6,
+        "2026-11": 22,
+        "2026-12": 11
       },
       "employers": [
         {
-          "name": "Base Power Company",
-          "count": 4,
-          "percent": 10.8,
-          "posting_ids": [
-            "5960123652",
-            "5978026926",
-            "5960346221",
-            "5960189651"
-          ],
-          "kind": null
-        },
-        {
-          "name": "Oracle",
+          "name": "Procore Technologies",
           "count": 3,
-          "percent": 8.1,
+          "percent": 7.7,
           "posting_ids": [
-            "6001012042",
-            "5997194182",
-            "5997432173"
+            "5946537761",
+            "5989355920",
+            "5969103409"
           ],
           "kind": null
         },
         {
-          "name": "Co-Intelligence Labs",
+          "name": "Care.com",
           "count": 2,
-          "percent": 5.4,
+          "percent": 5.1,
           "posting_ids": [
-            "5967726757",
-            "5967656834"
+            "6001194900",
+            "5995633171"
           ],
           "kind": null
         },
         {
-          "name": "IBM",
+          "name": "GoodLeap",
           "count": 2,
-          "percent": 5.4,
+          "percent": 5.1,
           "posting_ids": [
-            "5996272974",
-            "5996272946"
+            "5955114647",
+            "5955437289"
           ],
           "kind": null
         },
         {
           "name": "Jobot",
           "count": 2,
-          "percent": 5.4,
+          "percent": 5.1,
           "posting_ids": [
             "5975947797",
             "5994422570"
@@ -172,231 +160,269 @@
           "kind": null
         },
         {
-          "name": "Ammortal Inc",
-          "count": 1,
-          "percent": 2.7,
+          "name": "Panic Button",
+          "count": 2,
+          "percent": 5.1,
           "posting_ids": [
-            "5992715128"
+            "5962938146",
+            "5962854223"
           ],
           "kind": null
         },
         {
-          "name": "Apple",
-          "count": 1,
-          "percent": 2.7,
+          "name": "Sustainment",
+          "count": 2,
+          "percent": 5.1,
           "posting_ids": [
-            "5981041998"
+            "5966895741",
+            "5946669114"
           ],
           "kind": null
         },
         {
-          "name": "Avride",
+          "name": "Arista Networks",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5938081891"
+            "6003622089"
           ],
           "kind": null
         },
         {
-          "name": "BigCommerce",
+          "name": "Asure Software",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5930671537"
+            "5952603046"
           ],
           "kind": null
         },
         {
-          "name": "Circle",
+          "name": "Atom Computing",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5979973245"
+            "5962828147"
           ],
           "kind": null
         },
         {
-          "name": "CrowdStrike",
+          "name": "Cadence Systems",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5970130327"
+            "5933014501"
           ],
           "kind": null
         },
         {
-          "name": "DataAnnotation",
+          "name": "CDK Global",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5995042698"
+            "5964287802"
+          ],
+          "kind": null
+        },
+        {
+          "name": "eBay",
+          "count": 1,
+          "percent": 2.6,
+          "posting_ids": [
+            "5971788515"
+          ],
+          "kind": null
+        },
+        {
+          "name": "Episode Six",
+          "count": 1,
+          "percent": 2.6,
+          "posting_ids": [
+            "5945437176"
           ],
           "kind": null
         },
         {
           "name": "Esper",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5989350206"
+            "5999600918"
           ],
           "kind": null
         },
         {
-          "name": "Experis",
+          "name": "h2o.ai",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5981041986"
+            "5964988857"
           ],
           "kind": null
         },
         {
-          "name": "Halcyon",
+          "name": "IBM",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5975852240"
+            "5996272946"
           ],
           "kind": null
         },
         {
-          "name": "Modern Family Law",
+          "name": "Ivanti",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5938248838"
+            "5998967840"
           ],
           "kind": null
         },
         {
-          "name": "New Iron",
+          "name": "Legible Policy",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5933365246"
+            "5968756436"
           ],
           "kind": null
         },
         {
-          "name": "Noda Ai",
+          "name": "Modern Intelligence",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5947808229"
+            "5982311045"
           ],
           "kind": null
         },
         {
-          "name": "PayPal",
+          "name": "Neuralink",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5981041105"
+            "5946041881"
           ],
           "kind": null
         },
         {
-          "name": "Procore Technologies",
+          "name": "Optiver",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5945418842"
+            "5949042816"
+          ],
+          "kind": null
+        },
+        {
+          "name": "Oracle Corporation",
+          "count": 1,
+          "percent": 2.6,
+          "posting_ids": [
+            "5998267184"
+          ],
+          "kind": null
+        },
+        {
+          "name": "Q2 Software",
+          "count": 1,
+          "percent": 2.6,
+          "posting_ids": [
+            "5990880841"
           ],
           "kind": null
         },
         {
           "name": "RealWork Jobs",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5952734098"
+            "5952853395"
           ],
           "kind": null
         },
         {
-          "name": "Rockstar",
+          "name": "Renesas Electronics",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5960703387"
-          ],
-          "kind": null
-        },
-        {
-          "name": "Seekr",
-          "count": 1,
-          "percent": 2.7,
-          "posting_ids": [
-            "5989359674"
+            "5978737827"
           ],
           "kind": null
         },
         {
           "name": "Self Financial",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5936556819"
+            "5964378602"
           ],
           "kind": null
         },
         {
-          "name": "Sonar",
+          "name": "Skyworks",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5991018647"
+            "5953797035"
           ],
           "kind": null
         },
         {
-          "name": "SRI Tech",
+          "name": "SolarWinds",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5981247370"
+            "5962559172"
           ],
           "kind": null
         },
         {
-          "name": "TGI Sport Holdings Pty Limited",
+          "name": "Trend Micro",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5984813620"
+            "5955524814"
           ],
           "kind": null
         },
         {
-          "name": "Turing",
+          "name": "webAI",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5994557025"
+            "5980531765"
           ],
           "kind": null
         },
         {
-          "name": "ZipStaff",
+          "name": "Wert Group",
           "count": 1,
-          "percent": 2.7,
+          "percent": 2.6,
           "posting_ids": [
-            "5977119052"
+            "5992379691"
+          ],
+          "kind": null
+        },
+        {
+          "name": "Yotta Energy",
+          "count": 1,
+          "percent": 2.6,
+          "posting_ids": [
+            "5936346002"
           ],
           "kind": null
         }
       ],
-      "known_employer": 37
+      "known_employer": 39
     },
     "compensation": {
-      "disclosed": 15,
-      "disclosure_percent": 40.5,
-      "provider_estimated": 22,
+      "disclosed": 18,
+      "disclosure_percent": 46.2,
+      "provider_estimated": 21,
       "unknown_provenance": 0,
       "usable": 2,
-      "excluded_disclosed": 13,
+      "excluded_disclosed": 16,
       "band": {
         "currency": "USD",
         "period": "annual",
@@ -411,583 +437,23 @@
     },
     "skills": [
       {
-        "name": "Software testing",
-        "count": 3,
-        "percent": 8.1,
-        "posting_ids": [
-          "6001012042",
-          "5997194182",
-          "5977119052"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Debugging",
-        "count": 2,
-        "percent": 5.4,
-        "posting_ids": [
-          "6001012042",
-          "5997194182"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Full Stack Engineering",
-        "count": 2,
-        "percent": 5.4,
-        "posting_ids": [
-          "5933365246",
-          "5947808229"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Go",
-        "count": 2,
-        "percent": 5.4,
-        "posting_ids": [
-          "5981247370",
-          "5945418842"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Machine learning",
-        "count": 2,
-        "percent": 5.4,
-        "posting_ids": [
-          "5995042698",
-          "5938081891"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "React",
-        "count": 2,
-        "percent": 5.4,
-        "posting_ids": [
-          "5938248838",
-          "5933365246"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Software architecture",
-        "count": 2,
-        "percent": 5.4,
-        "posting_ids": [
-          "6001012042",
-          "5997194182"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Software design",
-        "count": 2,
-        "percent": 5.4,
-        "posting_ids": [
-          "6001012042",
-          "5997194182"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Software development",
-        "count": 2,
-        "percent": 5.4,
-        "posting_ids": [
-          "6001012042",
-          "5997194182"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "TypeScript",
-        "count": 2,
-        "percent": 5.4,
-        "posting_ids": [
-          "5975947797",
-          "5933365246"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": ".Net",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5977119052"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Algorithms",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5994422570"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Apache Kafka",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Apache Spark",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Automation",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981041986"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Back-end development",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5995042698"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Backend development",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5952734098"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Backend engineering",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5984813620"
-        ],
-        "kind": "technical"
-      },
-      {
         "name": "C++",
         "count": 1,
-        "percent": 2.7,
+        "percent": 2.6,
         "posting_ids": [
-          "5994422570"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Cloud computing",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Cloud infrastructure",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5997432173"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Collaboration",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981041986"
-        ],
-        "kind": "nontechnical"
-      },
-      {
-        "name": "Compute",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5997432173"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Cross-functional Collaboration",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5977119052"
-        ],
-        "kind": "nontechnical"
-      },
-      {
-        "name": "Data infrastructure",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5938081891"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Data Structures",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5994422570"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Database Architecture",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5977119052"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Database management",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5997432173"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Dataframes",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "DevOps",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5995042698"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Distributed systems",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5970130327"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Fastify",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5952734098"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Front-end development",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5995042698"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Full-Stack Architecture",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5975947797"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Full-stack development",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5995042698"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Full-stack Engineering",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5977119052"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Fullstack Engineering",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5967656834"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Java",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Linux",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5994422570"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Logical reasoning",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5994557025"
-        ],
-        "kind": "nontechnical"
-      },
-      {
-        "name": "Microservices",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "MongoDB",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5952734098"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Networking",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5997432173"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "OAuth2",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "ORM",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5952734098"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "PostgreSQL",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5945418842"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Problem-solving",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981041986"
-        ],
-        "kind": "nontechnical"
-      },
-      {
-        "name": "Python",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "REST",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5952734098"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "RESTful API",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "RPC",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5952734098"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Ruby on Rails",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5945418842"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Rust",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5994422570"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Scala",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Security",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5997432173"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Software engineering",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5994557025"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "SQL",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981247370"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Stakeholder communication",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5952734098"
-        ],
-        "kind": "nontechnical"
-      },
-      {
-        "name": "Storage",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5997432173"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Systems design",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5960189651"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Video streaming",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5984813620"
-        ],
-        "kind": "technical"
-      },
-      {
-        "name": "Web services",
-        "count": 1,
-        "percent": 2.7,
-        "posting_ids": [
-          "5981041986"
+          "5998967840"
         ],
         "kind": "technical"
       }
     ],
-    "skills_coverage": 37
+    "skills_coverage": 39
   },
   "run_notes": {
     "clarification": [
       {
         "questions": [
-          "Could you please specify the engineering discipline (e.g., Software, Civil, Mechanical) you are looking for?",
-          "Are you looking to hire for a specific city within Texas, or are you seeking candidates statewide?"
+          "Which role or specialty are you hiring for?",
+          "Which city in Texas should the search cover, or should it cover the whole region?"
         ],
         "answers": [
           "Software engineering",
@@ -995,82 +461,113 @@
         ]
       }
     ],
+    "plan_approval": {
+      "original": {
+        "primary_title": "Software Engineer",
+        "variants": [],
+        "max_days": 30,
+        "target": 40,
+        "location": "Austin, Texas",
+        "country": "us",
+        "employment": null,
+        "scope": "local",
+        "work_mode": null,
+        "remote_alternative": false
+      },
+      "approved": {
+        "primary_title": "Software Engineer",
+        "variants": [],
+        "max_days": 30,
+        "target": 40,
+        "location": "Austin, Texas",
+        "country": "us",
+        "employment": null,
+        "scope": "local",
+        "work_mode": null,
+        "remote_alternative": false
+      },
+      "modifications": []
+    },
+    "skill_extraction": {
+      "batches": 3,
+      "failed_batches": [
+        1,
+        2,
+        3
+      ],
+      "unexpected_failures": [],
+      "fallback_postings": 39,
+      "processed_postings": 39
+    },
+    "remembered_preferences": [],
     "searches": [
       {
+        "provider": "adzuna",
+        "area": "market",
         "title": "Software Engineer",
         "page": 1,
         "days": 30,
-        "reported_count": 2494,
+        "reported_count": 2650,
         "returned": 25,
         "normalized": 25,
         "has_more": true,
         "error": null
       },
       {
+        "provider": "adzuna",
+        "area": "market",
         "title": "Software Engineer",
         "page": 2,
         "days": 30,
-        "reported_count": 2494,
+        "reported_count": 2650,
         "returned": 25,
         "normalized": 25,
         "has_more": true,
         "error": null
       },
       {
-        "title": "Software Developer",
-        "page": 1,
+        "provider": "adzuna",
+        "area": "market",
+        "title": "Software Engineer",
+        "page": 3,
         "days": 30,
-        "reported_count": 2085,
+        "reported_count": 2650,
         "returned": 25,
         "normalized": 25,
         "has_more": true,
         "error": null
       },
       {
-        "title": "Backend Engineer",
-        "page": 1,
+        "provider": "adzuna",
+        "area": "market",
+        "title": "Software Engineer",
+        "page": 4,
         "days": 30,
-        "reported_count": 207,
+        "reported_count": 2650,
         "returned": 25,
         "normalized": 25,
         "has_more": true,
         "error": null
       },
       {
-        "title": "Software Developer",
-        "page": 2,
-        "days": 60,
-        "reported_count": 2085,
+        "provider": "adzuna",
+        "area": "market",
+        "title": "Software Engineer",
+        "page": 5,
+        "days": 30,
+        "reported_count": 2650,
         "returned": 25,
         "normalized": 25,
         "has_more": true,
         "error": null
       },
       {
-        "title": "Backend Engineer",
-        "page": 2,
-        "days": 60,
-        "reported_count": 207,
-        "returned": 25,
-        "normalized": 25,
-        "has_more": true,
-        "error": null
-      },
-      {
-        "title": "Frontend Engineer",
-        "page": 1,
-        "days": 60,
-        "reported_count": 50,
-        "returned": 25,
-        "normalized": 25,
-        "has_more": true,
-        "error": null
-      },
-      {
-        "title": "Full Stack Engineer",
-        "page": 1,
-        "days": 60,
-        "reported_count": 193,
+        "provider": "adzuna",
+        "area": "market",
+        "title": "Software Engineer",
+        "page": 6,
+        "days": 30,
+        "reported_count": 2650,
         "returned": 25,
         "normalized": 25,
         "has_more": true,
@@ -1078,360 +575,462 @@
       }
     ],
     "modifications": [
-      "Initial search: Austin, Texas (local), candidate titles Software Engineer, Software Developer, Backend Engineer, 30 days, target 30 postings.",
-      "Retry 1: widened to 60 days, with titles Software Engineer, Software Developer, Backend Engineer, Frontend Engineer, Full Stack Engineer."
+      "Search planning was unavailable. Searched using the confirmed role title.",
+      "Initial search on The Adzuna API: Austin, Texas (local), candidate titles Software Engineer, 30 days, target 40 postings.",
+      "Tool planning was unavailable. Continued with the approved titles and pages.",
+      "Retry 1: expanded the analysis window to 60 days for Austin, Texas on TheirStack, with candidate queries Software Engineer.",
+      "Used a limited skill vocabulary on 39 postings after model extraction failed."
     ],
     "assumptions": [
-      "The role is Software Engineer based on the clarification provided.",
-      "The location is Austin, Texas, which implies a local scope.",
-      "Structured salaries use the market currency unless Adzuna supplies a currency. Unknown pay periods are excluded. Compatible monthly and hourly values are annualized using 12 months and 2,080 hours per year.",
-      "Adzuna non-predicted amounts are treated as employer disclosures when numeric amounts are present."
+      "Model intake was unavailable. Intake used explicit request fields and clarification answers.",
+      "Unknown pay periods are excluded. Compatible monthly and hourly values are annualized using 12 months and 2,080 hours per year.",
+      "Adzuna salaries use the market currency when none is supplied. Non-predicted numeric amounts are treated as employer disclosures."
     ],
     "warnings": [
-      "Search counts can overlap across titles. The Adzuna sample does not measure the whole market.",
+      "Search counts can overlap across titles and providers. The sample does not measure the whole market.",
       "Posting evidence describes employer activity. Candidate supply and time-to-hire were unavailable.",
       "Skill mentions come from available snippets, which can omit requirements.",
-      "13 disclosed salaries had unknown periods, incompatible currency, invalid or one-sided ranges, or hourly part-time terms.",
+      "Brief customization was unavailable. The report uses the confirmed title and ranks skills by posting frequency.",
+      "16 disclosed salaries had unknown periods, incompatible currency, invalid or one-sided ranges, or hourly part-time terms.",
       "A recommended salary band needs 5 usable employer disclosures."
     ],
-    "unique_retrieved": 187,
-    "analysed": 37,
-    "api_reported_max": 2494,
+    "unique_retrieved": 147,
+    "analysed": 39,
+    "work_mode_unverified": null,
+    "preferred_work_mode": null,
+    "preferred_work_mode_confirmed": null,
+    "api_reported_max": 2650,
     "broadening_retries": 1
   },
   "sources": [
     {
-      "id": "5996272974",
-      "title": "Confluent - Staff Software Engineer - Infrastructure",
-      "company": "IBM",
-      "location": "Austin, Travis County",
-      "published": "2026-12-09",
-      "source_url": "https://www.adzuna.com/land/ad/5996272974?se=2GXy0zn28RGbepAsLO-TFQ&utm_medium=api&v=96E9191A544DCEB7979027C4FDFF5A0AE27FFAC3",
-      "annual_disclosed_salary": null
-    },
-    {
       "id": "5996272946",
+      "provider": "adzuna",
       "title": "Confluent Senior Software Engineer II, Secure Compute",
       "company": "IBM",
       "location": "Austin, Travis County",
       "published": "2026-12-09",
-      "source_url": "https://www.adzuna.com/land/ad/5996272946?se=2GXy0zn28RGbepAsLO-TFQ&utm_medium=api&v=94B383DE8325A9C39CCF333A8B7EE119C0489865",
-      "annual_disclosed_salary": null
+      "source_url": "https://www.adzuna.com/land/ad/5996272946?se=Ks90d-j38RG6D96C5TkZQA&utm_medium=api&v=94B383DE8325A9C39CCF333A8B7EE119C0489865",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
       "id": "5975947797",
+      "provider": "adzuna",
       "title": "Software Engineer",
       "company": "Jobot",
       "location": "Austin, Travis County",
       "published": "2026-11-23",
-      "source_url": "https://www.adzuna.com/land/ad/5975947797?se=2GXy0zn28RGbepAsLO-TFQ&utm_medium=api&v=552896D87FD9D60CFF2150A35E2C623E5F495EBB",
-      "annual_disclosed_salary": 135000.0
+      "source_url": "https://www.adzuna.com/land/ad/5975947797?se=Ks90d-j38RG6D96C5TkZQA&utm_medium=api&v=552896D87FD9D60CFF2150A35E2C623E5F495EBB",
+      "annual_disclosed_salary": 135000.0,
+      "work_modes": []
     },
     {
       "id": "5994422570",
+      "provider": "adzuna",
       "title": "Principal Software Engineer",
       "company": "Jobot",
       "location": "Austin, Travis County",
       "published": "2026-12-08",
-      "source_url": "https://www.adzuna.com/land/ad/5994422570?se=2GXy0zn28RGbepAsLO-TFQ&utm_medium=api&v=63B44792F286656440A774E891C2791392ECF23C",
-      "annual_disclosed_salary": 200000.0
+      "source_url": "https://www.adzuna.com/land/ad/5994422570?se=Ks90d-j38RG6D96C5TkZQA&utm_medium=api&v=63B44792F286656440A774E891C2791392ECF23C",
+      "annual_disclosed_salary": 200000.0,
+      "work_modes": []
     },
     {
-      "id": "5995042698",
-      "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
-      "company": "DataAnnotation",
+      "id": "5964988857",
+      "provider": "adzuna",
+      "title": "Software Engineer",
+      "company": "h2o.ai",
       "location": "Austin, Travis County",
-      "published": "2026-12-08",
-      "source_url": "https://www.adzuna.com/land/ad/5995042698?se=8kuK1zn28RGtX7yeciEipw&utm_medium=api&v=8E6ACE9F92C7F95BEF4851403EB33DDA2C1C4E32",
-      "annual_disclosed_salary": null
+      "published": "2026-11-13",
+      "source_url": "https://www.adzuna.com/details/5964988857?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5981041986",
-      "title": "Software Developer",
-      "company": "Experis",
-      "location": "Austin, Travis County",
-      "published": "2026-11-27",
-      "source_url": "https://www.adzuna.com/details/5981041986?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5984813620",
-      "title": "Senior Backend Engineer",
-      "company": "TGI Sport Holdings Pty Limited",
-      "location": "Austin, Travis County",
-      "published": "2026-12-01",
-      "source_url": "https://www.adzuna.com/details/5984813620?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5994557025",
-      "title": "Backend Engineer (Python/FastAPI)",
-      "company": "Turing",
-      "location": "Austin, Travis County",
-      "published": "2026-12-08",
-      "source_url": "https://www.adzuna.com/details/5994557025?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5981247370",
-      "title": "Backend Engineer - Spark, Python, Scala",
-      "company": "SRI Tech",
+      "id": "5980531765",
+      "provider": "adzuna",
+      "title": "Software Engineer",
+      "company": "webAI",
       "location": "Austin, Travis County",
       "published": "2026-11-27",
-      "source_url": "https://www.adzuna.com/details/5981247370?utm_medium=api",
-      "annual_disclosed_salary": null
+      "source_url": "https://www.adzuna.com/land/ad/5980531765?se=BCpLe-j38RG6D96C5TkZQA&utm_medium=api&v=41BE5AE8429D2FADFF5FFF3B0A20B4A2B2F328F9",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5936556819",
-      "title": "Backend Software Engineer",
-      "company": "Self Financial",
+      "id": "5966895741",
+      "provider": "adzuna",
+      "title": "Software Engineer",
+      "company": "Sustainment",
       "location": "Austin, Travis County",
-      "published": "2026-10-21",
-      "source_url": "https://www.adzuna.com/details/5936556819?utm_medium=api",
-      "annual_disclosed_salary": null
+      "published": "2026-11-15",
+      "source_url": "https://www.adzuna.com/details/5966895741?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5970130327",
-      "title": "Sr. Backend Engineer, AutoScaling & Balancing, NG-SIEM (Hybrid)",
-      "company": "CrowdStrike",
+      "id": "5968756436",
+      "provider": "adzuna",
+      "title": "Software Engineer",
+      "company": "Legible Policy",
       "location": "Austin, Travis County",
-      "published": "2026-11-18",
-      "source_url": "https://www.adzuna.com/details/5970130327?utm_medium=api",
-      "annual_disclosed_salary": null
+      "published": "2026-11-17",
+      "source_url": "https://www.adzuna.com/details/5968756436?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5975852240",
-      "title": "Senior Backend Cloud Engineer",
-      "company": "Halcyon",
+      "id": "5949042816",
+      "provider": "adzuna",
+      "title": "Software Engineer",
+      "company": "Optiver",
       "location": "Austin, Travis County",
-      "published": "2026-11-23",
-      "source_url": "https://www.adzuna.com/details/5975852240?utm_medium=api",
-      "annual_disclosed_salary": null
+      "published": "2026-11-01",
+      "source_url": "https://www.adzuna.com/details/5949042816?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "6001012042",
-      "title": "Software Developer 3",
-      "company": "Oracle",
+      "id": "5992379691",
+      "provider": "adzuna",
+      "title": "Software Engineer",
+      "company": "Wert Group",
+      "location": "Austin, Travis County",
+      "published": "2026-12-06",
+      "source_url": "https://www.adzuna.com/details/5992379691?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5962559172",
+      "provider": "adzuna",
+      "title": "Software Engineer",
+      "company": "SolarWinds",
+      "location": "Austin, Travis County",
+      "published": "2026-11-12",
+      "source_url": "https://www.adzuna.com/details/5962559172?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5990880841",
+      "provider": "adzuna",
+      "title": "Software Engineer",
+      "company": "Q2 Software",
+      "location": "Austin, Travis County",
+      "published": "2026-12-05",
+      "source_url": "https://www.adzuna.com/details/5990880841?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5952603046",
+      "provider": "adzuna",
+      "title": "Software Engineer",
+      "company": "Asure Software",
+      "location": "Austin, Travis County",
+      "published": "2026-11-04",
+      "source_url": "https://www.adzuna.com/details/5952603046?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5978737827",
+      "provider": "adzuna",
+      "title": "Senior Software Engineer",
+      "company": "Renesas Electronics",
+      "location": "Austin, Travis County",
+      "published": "2026-11-25",
+      "source_url": "https://www.adzuna.com/details/5978737827?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "6001194900",
+      "provider": "adzuna",
+      "title": "Principal Software Engineer",
+      "company": "Care.com",
       "location": "Austin, Travis County",
       "published": "2026-12-12",
-      "source_url": "https://www.adzuna.com/details/6001012042?utm_medium=api",
-      "annual_disclosed_salary": null
+      "source_url": "https://www.adzuna.com/details/6001194900?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5997194182",
-      "title": "Software Developer 2",
-      "company": "Oracle",
+      "id": "5936346002",
+      "provider": "adzuna",
+      "title": "Principal Software Engineer",
+      "company": "Yotta Energy",
+      "location": "Austin, Travis County",
+      "published": "2026-10-21",
+      "source_url": "https://www.adzuna.com/details/5936346002?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5955524814",
+      "provider": "adzuna",
+      "title": "Staff Software Engineer",
+      "company": "Trend Micro",
+      "location": "Austin, Travis County",
+      "published": "2026-11-06",
+      "source_url": "https://www.adzuna.com/details/5955524814?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5995633171",
+      "provider": "adzuna",
+      "title": "Sr. Software Engineer",
+      "company": "Care.com",
+      "location": "Austin, Travis County",
+      "published": "2026-12-09",
+      "source_url": "https://www.adzuna.com/details/5995633171?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5962938146",
+      "provider": "adzuna",
+      "title": "Lead Software Engineer",
+      "company": "Panic Button",
+      "location": "Austin, Travis County",
+      "published": "2026-11-12",
+      "source_url": "https://www.adzuna.com/details/5962938146?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5962854223",
+      "provider": "adzuna",
+      "title": "Senior Software Engineer",
+      "company": "Panic Button",
+      "location": "Austin, Travis County",
+      "published": "2026-11-12",
+      "source_url": "https://www.adzuna.com/details/5962854223?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5946537761",
+      "provider": "adzuna",
+      "title": "Staff Software Engineer",
+      "company": "Procore Technologies",
+      "location": "Austin, Travis County",
+      "published": "2026-10-30",
+      "source_url": "https://www.adzuna.com/details/5946537761?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5989355920",
+      "provider": "adzuna",
+      "title": "Staff Software Engineer",
+      "company": "Procore Technologies",
+      "location": "Austin, Travis County",
+      "published": "2026-12-04",
+      "source_url": "https://www.adzuna.com/details/5989355920?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "6003622089",
+      "provider": "adzuna",
+      "title": "Software Engineer, Layer1",
+      "company": "Arista Networks",
+      "location": "Austin, Travis County",
+      "published": "2026-12-14",
+      "source_url": "https://www.adzuna.com/details/6003622089?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5969103409",
+      "provider": "adzuna",
+      "title": "Senior Software Engineer",
+      "company": "Procore Technologies",
+      "location": "Austin, Travis County",
+      "published": "2026-11-17",
+      "source_url": "https://www.adzuna.com/details/5969103409?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5998967840",
+      "provider": "adzuna",
+      "title": "Senior Software Engineer",
+      "company": "Ivanti",
       "location": "Austin, Travis County",
       "published": "2026-12-10",
-      "source_url": "https://www.adzuna.com/details/5997194182?utm_medium=api",
-      "annual_disclosed_salary": null
+      "source_url": "https://www.adzuna.com/details/5998967840?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5997432173",
-      "title": "Senior Software Developer",
-      "company": "Oracle",
+      "id": "5946041881",
+      "provider": "adzuna",
+      "title": "Software Engineer, Hippocampus",
+      "company": "Neuralink",
       "location": "Austin, Travis County",
-      "published": "2026-12-10",
-      "source_url": "https://www.adzuna.com/details/5997432173?utm_medium=api",
-      "annual_disclosed_salary": null
+      "published": "2026-10-29",
+      "source_url": "https://www.adzuna.com/details/5946041881?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5938081891",
-      "title": "Labeling Backend Software Engineer",
-      "company": "Avride",
+      "id": "5962828147",
+      "provider": "adzuna",
+      "title": "Senior Software Engineer",
+      "company": "Atom Computing",
       "location": "Austin, Travis County",
-      "published": "2026-10-22",
-      "source_url": "https://www.adzuna.com/details/5938081891?utm_medium=api",
-      "annual_disclosed_salary": null
+      "published": "2026-11-12",
+      "source_url": "https://www.adzuna.com/details/5962828147?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5952734098",
-      "title": "Senior Backend Software Engineer",
+      "id": "5982311045",
+      "provider": "adzuna",
+      "title": "Junior Software Engineer",
+      "company": "Modern Intelligence",
+      "location": "Austin, Travis County",
+      "published": "2026-11-28",
+      "source_url": "https://www.adzuna.com/details/5982311045?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5955114647",
+      "provider": "adzuna",
+      "title": "Senior Software Engineer",
+      "company": "GoodLeap",
+      "location": "Austin, Travis County",
+      "published": "2026-11-05",
+      "source_url": "https://www.adzuna.com/details/5955114647?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5971788515",
+      "provider": "adzuna",
+      "title": "Sr Software Engineer",
+      "company": "eBay",
+      "location": "Austin, Travis County",
+      "published": "2026-11-19",
+      "source_url": "https://www.adzuna.com/land/ad/5971788515?se=qmMhf-j38RGA1IJ5JNW17g&utm_medium=api&v=D7AFA68BCA52F53493773F2AB32069CDD18C741E",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5964287802",
+      "provider": "adzuna",
+      "title": "Associate Software Engineer",
+      "company": "CDK Global",
+      "location": "Austin, Travis County",
+      "published": "2026-11-13",
+      "source_url": "https://www.adzuna.com/details/5964287802?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5999600918",
+      "provider": "adzuna",
+      "title": "Staff Software Engineer",
+      "company": "Esper",
+      "location": "Austin, Travis County",
+      "published": "2026-12-11",
+      "source_url": "https://www.adzuna.com/details/5999600918?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5946669114",
+      "provider": "adzuna",
+      "title": "Staff Software Engineer",
+      "company": "Sustainment",
+      "location": "Austin, Travis County",
+      "published": "2026-10-30",
+      "source_url": "https://www.adzuna.com/details/5946669114?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5945437176",
+      "provider": "adzuna",
+      "title": "Senior Software Engineer",
+      "company": "Episode Six",
+      "location": "Austin, Travis County",
+      "published": "2026-10-29",
+      "source_url": "https://www.adzuna.com/details/5945437176?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5933014501",
+      "provider": "adzuna",
+      "title": "Lead Software Engineer",
+      "company": "Cadence Systems",
+      "location": "Austin, Travis County",
+      "published": "2026-10-18",
+      "source_url": "https://www.adzuna.com/details/5933014501?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5964378602",
+      "provider": "adzuna",
+      "title": "Associate Software Engineer",
+      "company": "Self Financial",
+      "location": "Austin, Travis County",
+      "published": "2026-11-13",
+      "source_url": "https://www.adzuna.com/details/5964378602?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
+    },
+    {
+      "id": "5952853395",
+      "provider": "adzuna",
+      "title": "Staff Software Engineer",
       "company": "RealWork Jobs",
       "location": "Austin, Travis County",
       "published": "2026-11-04",
-      "source_url": "https://www.adzuna.com/details/5952734098?utm_medium=api",
-      "annual_disclosed_salary": null
+      "source_url": "https://www.adzuna.com/details/5952853395?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5960123652",
-      "title": "Software Engineer, Backend - Deployments",
-      "company": "Base Power Company",
+      "id": "5955437289",
+      "provider": "adzuna",
+      "title": "Senior Software Engineer",
+      "company": "GoodLeap",
       "location": "Austin, Travis County",
-      "published": "2026-11-10",
-      "source_url": "https://www.adzuna.com/details/5960123652?utm_medium=api",
-      "annual_disclosed_salary": null
+      "published": "2026-11-06",
+      "source_url": "https://www.adzuna.com/details/5955437289?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5930671537",
-      "title": "Lead Software Engineer-Backend (PHP)",
-      "company": "BigCommerce",
+      "id": "5953797035",
+      "provider": "adzuna",
+      "title": "Staff Software Engineer",
+      "company": "Skyworks",
       "location": "Austin, Travis County",
-      "published": "2026-10-16",
-      "source_url": "https://www.adzuna.com/details/5930671537?utm_medium=api",
-      "annual_disclosed_salary": null
+      "published": "2026-11-04",
+      "source_url": "https://www.adzuna.com/details/5953797035?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     },
     {
-      "id": "5945418842",
-      "title": "Senior Software Engineer, Backend (Golang)",
-      "company": "Procore Technologies",
+      "id": "5998267184",
+      "provider": "adzuna",
+      "title": "Senior Software Engineer",
+      "company": "Oracle Corporation",
       "location": "Austin, Travis County",
-      "published": "2026-10-29",
-      "source_url": "https://www.adzuna.com/details/5945418842?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5978026926",
-      "title": "Software Engineer, Backend - Device Analytics",
-      "company": "Base Power Company",
-      "location": "Austin, Travis County",
-      "published": "2026-11-25",
-      "source_url": "https://www.adzuna.com/details/5978026926?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5960346221",
-      "title": "Software Engineer, Backend - Distributed Compute",
-      "company": "Base Power Company",
-      "location": "Austin, Travis County",
-      "published": "2026-11-10",
-      "source_url": "https://www.adzuna.com/details/5960346221?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5960189651",
-      "title": "Software Engineer, Backend - Core Experience",
-      "company": "Base Power Company",
-      "location": "Austin, Travis County",
-      "published": "2026-11-10",
-      "source_url": "https://www.adzuna.com/details/5960189651?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5981041105",
-      "title": "Staff Software Engineer, Backend Python",
-      "company": "PayPal",
-      "location": "Austin, Travis County",
-      "published": "2026-11-27",
-      "source_url": "https://www.adzuna.com/details/5981041105?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5989359674",
-      "title": "Frontend Engineer",
-      "company": "Seekr",
-      "location": "Austin, Travis County",
-      "published": "2026-12-04",
-      "source_url": "https://www.adzuna.com/land/ad/5989359674?se=4KB_2zn28RGj6o5JssM-ew&utm_medium=api&v=3EE7968219B7DBF0A1CF36499554C9A53A5D2F94",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5992715128",
-      "title": "Senior Frontend Engineer",
-      "company": "Ammortal Inc",
-      "location": "Austin, Travis County",
-      "published": "2026-12-06",
-      "source_url": "https://www.adzuna.com/details/5992715128?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5989350206",
-      "title": "Lead Frontend Engineer",
-      "company": "Esper",
-      "location": "Austin, Travis County",
-      "published": "2026-12-04",
-      "source_url": "https://www.adzuna.com/details/5989350206?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5981041998",
-      "title": "Frontend Engineer (AI Experiences), Retail and Marcom Engineering",
-      "company": "Apple",
-      "location": "Austin, Travis County",
-      "published": "2026-11-27",
-      "source_url": "https://www.adzuna.com/details/5981041998?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5938248838",
-      "title": "Senior Frontend React Engineer",
-      "company": "Modern Family Law",
-      "location": "Austin, Travis County",
-      "published": "2026-10-22",
-      "source_url": "https://www.adzuna.com/details/5938248838?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5979973245",
-      "title": "Senior Software Engineer, Frontend",
-      "company": "Circle",
-      "location": "Austin, Travis County",
-      "published": "2026-11-26",
-      "source_url": "https://www.adzuna.com/details/5979973245?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5967726757",
-      "title": "Full Stack Engineer",
-      "company": "Co-Intelligence Labs",
-      "location": "Austin, Travis County",
-      "published": "2026-11-16",
-      "source_url": "https://www.adzuna.com/details/5967726757?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5991018647",
-      "title": "Full Stack Engineer",
-      "company": "Sonar",
-      "location": "Austin, Travis County",
-      "published": "2026-12-05",
-      "source_url": "https://www.adzuna.com/details/5991018647?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5960703387",
-      "title": "Sr. Full-Stack Engineer",
-      "company": "Rockstar",
-      "location": "Austin, Travis County",
-      "published": "2026-11-10",
-      "source_url": "https://www.adzuna.com/details/5960703387?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5967656834",
-      "title": "Junior Full Stack Engineer",
-      "company": "Co-Intelligence Labs",
-      "location": "Austin, Travis County",
-      "published": "2026-11-16",
-      "source_url": "https://www.adzuna.com/details/5967656834?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5933365246",
-      "title": "Sr. Full Stack Engineer",
-      "company": "New Iron",
-      "location": "Austin, Travis County",
-      "published": "2026-10-18",
-      "source_url": "https://www.adzuna.com/details/5933365246?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5977119052",
-      "title": ".Net Full-stack Engineer",
-      "company": "ZipStaff",
-      "location": "Austin, Travis County",
-      "published": "2026-11-24",
-      "source_url": "https://www.adzuna.com/details/5977119052?utm_medium=api",
-      "annual_disclosed_salary": null
-    },
-    {
-      "id": "5947808229",
-      "title": "Senior Full Stack Engineer",
-      "company": "Noda Ai",
-      "location": "Austin, Travis County",
-      "published": "2026-10-31",
-      "source_url": "https://www.adzuna.com/details/5947808229?utm_medium=api",
-      "annual_disclosed_salary": null
+      "published": "2026-12-10",
+      "source_url": "https://www.adzuna.com/details/5998267184?utm_medium=api",
+      "annual_disclosed_salary": null,
+      "work_modes": []
     }
   ]
 }

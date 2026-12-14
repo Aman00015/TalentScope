@@ -1,7 +1,7 @@
 import { ArrowRight, Check, CircleHelp, ClipboardList, FileText, ListFilter, LoaderCircle, Search, TextSearch } from "lucide-react"
 import { useState, type FormEvent } from "react"
 
-import type { Run, Stage } from "../types"
+import type { ApprovalPrompt, PlanEdits, Run, Stage } from "../types"
 import { Button } from "./ui/button"
 
 const examples = ["Data Analyst, Bangalore", "Senior Backend Engineer, London", "Engineer, Texas"]
@@ -31,6 +31,7 @@ export function StageList({ run }: { run: Run | null }) {
               <span>{label}</span>
               {active && run?.status === "running" && <LoaderCircle size={15} className="ml-auto animate-spin" aria-label="Running" />}
               {active && run?.status === "awaiting_clarification" && <span className="ml-auto text-xs">Paused</span>}
+              {active && run?.status === "awaiting_plan_approval" && <span className="ml-auto text-xs">Approval needed</span>}
               {active && run?.status === "failed" && <span className="ml-auto text-xs text-red-700">Failed</span>}
             </li>
           )
@@ -145,6 +146,68 @@ export function RunningPanel({ run }: { run: Run }) {
       <span className="section-icon"><LoaderCircle size={22} className="animate-spin" /></span>
       <h2>{stage?.label ?? "Analyse request"}</h2>
       <p>{run.request}</p>
+    </section>
+  )
+}
+
+export function ApprovalForm({ approval, busy, error, onApprove }: {
+  approval: ApprovalPrompt; busy: boolean; error: string | null; onApprove: (edits: PlanEdits) => void
+}) {
+  const { plan, min_target: minTarget, max_target: maxTarget, preferred_work_mode: preferred } = approval
+  const [title, setTitle] = useState(plan.primary_title)
+  const [variants, setVariants] = useState(plan.variants.join("\n"))
+  const [days, setDays] = useState(String(plan.max_days))
+  const [target, setTarget] = useState(String(plan.target))
+
+  return (
+    <section className="panel request-panel" aria-labelledby="approval-title">
+      <div className="panel-header">
+        <span className="section-icon"><ClipboardList size={20} /></span>
+        <div><h2 id="approval-title">Review the search plan</h2><p>Approve the plan to start collecting postings.</p></div>
+      </div>
+      <form onSubmit={(event) => {
+        event.preventDefault()
+        onApprove({
+          primary_title: title.trim(),
+          variants: variants.split("\n").map((line) => line.trim()).filter(Boolean),
+          max_days: Number(days),
+          target: Number(target),
+        })
+      }}>
+        <dl className="plan-constraints">
+          <div><dt>Confirmed role</dt><dd>{plan.primary_title}</dd></div>
+          <div><dt>Confirmed market</dt><dd>{plan.location} ({plan.country.toUpperCase()}, {plan.scope})</dd></div>
+          <div><dt>Employment type</dt><dd>{plan.employment?.replaceAll("_", " ") ?? "Any"}</dd></div>
+          <div><dt>Work arrangement</dt><dd>{plan.work_mode ?? (preferred ? `${preferred} preferred` : "Any")}</dd></div>
+        </dl>
+        {plan.remote_alternative && <p className="field-hint">Includes nationwide remote alternatives.</p>}
+        <div className="answer-field">
+          <label htmlFor="primary-title">Primary search title</label>
+          <input id="primary-title" value={title} required maxLength={140} onChange={(event) => setTitle(event.target.value)} />
+        </div>
+        <div className="answer-field">
+          <label htmlFor="alternative-titles">Alternative titles</label>
+          <textarea id="alternative-titles" rows={3} value={variants} aria-describedby="title-hint"
+            onChange={(event) => setVariants(event.target.value)} />
+          <p className="field-hint" id="title-hint">Add up to six titles for the same role, one per line.</p>
+        </div>
+        <div className="plan-fields">
+          <div className="answer-field"><label htmlFor="plan-days">Initial date window (days)</label>
+            <input id="plan-days" type="number" min={7} max={90} required value={days}
+              onChange={(event) => setDays(event.target.value)} /></div>
+          <div className="answer-field"><label htmlFor="plan-target">Target postings</label>
+            <input id="plan-target" type="number" min={minTarget} max={maxTarget} required value={target}
+              onChange={(event) => setTarget(event.target.value)} /></div>
+        </div>
+        <p className="field-hint">If too few postings match, the agent can widen the date window and use more approved titles.</p>
+        {error && <p className="field-hint text-red-700" role="alert">{error}</p>}
+        <div className="form-actions">
+          <Button type="submit" disabled={busy}>
+            {busy ? <LoaderCircle className="animate-spin" /> : <ArrowRight />}
+            Approve and continue
+          </Button>
+        </div>
+      </form>
     </section>
   )
 }

@@ -166,6 +166,9 @@ export function BriefView({ brief, thread }: { brief: Brief; thread: string }) {
           <div><dt>Broadening retries</dt><dd>{notes.broadening_retries}</dd></div>
         </dl>
         <details open><summary>Assumptions and limitations</summary><ul>{[...notes.warnings, ...notes.assumptions].map((note) => <li key={note}>{note}</li>)}</ul></details>
+        {!!notes.remembered_preferences?.length && <details open><summary>Saved preferences applied</summary>
+          <ul>{notes.remembered_preferences.map((note) => <li key={note}>{note}</li>)}</ul>
+        </details>}
         <details><summary>Clarifications</summary>
           <blockquote className="quoted-request">{brief.request}</blockquote>
           {notes.clarification.length ? <dl className="exchanges">
@@ -174,6 +177,22 @@ export function BriefView({ brief, thread }: { brief: Brief; thread: string }) {
             )))}
           </dl> : <p>No clarification was needed.</p>}
         </details>
+        {notes.plan_approval && <details><summary>Plan approval</summary><dl className="exchanges">
+          {([["Original plan", notes.plan_approval.original], ["Approved plan", notes.plan_approval.approved]] as const)
+            .map(([label, plan]) => <div key={label}><dt>{label}</dt>
+              <dd>{plan.primary_title} · {plan.location} ({plan.country.toUpperCase()}) · {plan.max_days} days · {plan.target} target postings</dd>
+              <dd>Alternative titles: {plan.variants.join(", ") || "None"}</dd>
+              <dd>{plan.employment?.replaceAll("_", " ") ?? "Any employment type"} · {plan.work_mode ?? "Any work arrangement"}</dd>
+            </div>)}
+        </dl></details>}
+        {notes.skill_extraction && <details><summary>Skill extraction</summary>
+          <p>{notes.skill_extraction.processed_postings} of {notes.analysed} relevant postings processed
+            in {notes.skill_extraction.batches} batches. Literal fallback covered {notes.skill_extraction.fallback_postings} postings.</p>
+          {notes.skill_extraction.failed_batches.length > 0 &&
+            <p>Batches using fallback: {notes.skill_extraction.failed_batches.join(", ")}.</p>}
+          {notes.skill_extraction.unexpected_failures.length > 0 &&
+            <p>Unexpected worker failures: {notes.skill_extraction.unexpected_failures.join(", ")}.</p>}
+        </details>}
         <details><summary>Search activity</summary><ul>
           {notes.modifications.map((note) => <li key={note}>{note}</li>)}
           {notes.searches.map((search, index) => <li key={index}>

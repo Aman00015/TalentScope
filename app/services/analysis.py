@@ -7,7 +7,7 @@ from datetime import date
 from statistics import median, quantiles
 
 from app.report import Compensation, Confidence, Demand, Frequency, MarketStatistics, SalaryBand
-from app.schemas import JobPosting, PostingSkills, SkillMention
+from app.schemas import JobPosting, PostingSkills, SkillMention, SkillSnippet
 from app.services.postings import canonical
 
 SKILL_ALIASES = {
@@ -109,7 +109,7 @@ NEGATIVE_CONTEXT = re.compile(
 )
 
 
-def literal_skills(job: JobPosting) -> PostingSkills:
+def literal_skills(job: SkillSnippet) -> PostingSkills:
     """Match a limited vocabulary to literal requirements when model extraction fails."""
     skills = {}
     for phrase in re.split(r"(?<=[.!?;])\s+|\n+", job.description):

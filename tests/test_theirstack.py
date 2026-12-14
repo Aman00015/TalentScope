@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from conftest import ScriptedModel
+from conftest import ScriptedModel, start_and_approve
 
 from app.agent.graph import compile_agent, thread_config
 from app.config import Settings
@@ -168,8 +168,8 @@ def test_hybrid_search_uses_theirstack_and_falls_back_to_adzuna(status):
     adzuna = FixtureAdzuna()
     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
         graph = compile_agent(settings, HybridInternModel(), adzuna, TheirStack(settings, client))
-        state = graph.invoke(
-            {"request_text": "hybrid intern sde in Mumbai"}, thread_config(str(uuid4()))
+        state = start_and_approve(
+            graph, {"request_text": "hybrid intern sde in Mumbai"}, thread_config(str(uuid4()))
         )
 
     assert adzuna.calls[0] == (TITLE, 1, 60)
@@ -205,8 +205,8 @@ def test_theirstack_works_as_the_only_jobs_provider():
     assert not settings.adzuna_configured
     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
         graph = compile_agent(settings, HybridInternModel(), None, TheirStack(settings, client))
-        state = graph.invoke(
-            {"request_text": "hybrid intern sde in Mumbai"}, thread_config(str(uuid4()))
+        state = start_and_approve(
+            graph, {"request_text": "hybrid intern sde in Mumbai"}, thread_config(str(uuid4()))
         )
 
     brief = state["report"]

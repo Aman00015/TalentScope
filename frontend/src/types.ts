@@ -5,13 +5,50 @@ export interface Exchange {
   answers: string[]
 }
 
+export type Employment = "full_time" | "part_time" | "permanent" | "contract"
+export type WorkMode = "remote" | "hybrid" | "on-site"
+
+export interface Preferences {
+  currency: string | null
+  employment: Employment | null
+  work_mode: WorkMode | null
+  markets: string[]
+  search_days: number | null
+}
+
+export interface PlanEdits {
+  primary_title: string
+  variants: string[]
+  max_days: number
+  target: number
+}
+
+export interface SearchPlan extends PlanEdits {
+  location: string
+  country: string
+  scope: "local" | "region" | "country"
+  employment: Employment | null
+  work_mode: WorkMode | null
+  remote_alternative: boolean
+}
+
+export interface ApprovalPrompt {
+  interrupt_id: string
+  plan: SearchPlan
+  min_target: number
+  max_target: number
+  preferred_work_mode: WorkMode | null
+}
+
 export interface Run {
   thread_id: string
   request: string
-  status: "running" | "awaiting_clarification" | "completed" | "failed"
+  status: "running" | "awaiting_clarification" | "awaiting_plan_approval" | "completed" | "failed"
   stage: Stage
   clarification: { round: number; questions: string[] } | null
+  approval: ApprovalPrompt | null
   clarification_history: Exchange[]
+  remembered_preferences: string[]
   error: string | null
 }
 
@@ -89,6 +126,15 @@ export interface Brief {
   }
   run_notes: {
     clarification: Exchange[]
+    remembered_preferences?: string[]
+    plan_approval?: { original: SearchPlan; approved: SearchPlan; modifications: string[] } | null
+    skill_extraction?: {
+      batches: number
+      failed_batches: number[]
+      unexpected_failures: number[]
+      fallback_postings: number
+      processed_postings: number
+    } | null
     searches: Search[]
     modifications: string[]
     assumptions: string[]

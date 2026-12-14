@@ -1,11 +1,10 @@
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
 
 import pytest
-from conftest import FixtureJobs, ScriptedModel
+from conftest import FixtureJobs, ScriptedModel, approve, start_and_approve, thread
 from langgraph.types import Command
 
-from app.agent.graph import compile_agent, thread_config
+from app.agent.graph import compile_agent
 from app.agent.search import AgentFailure
 from app.llm import Models, ProviderFailure
 from app.report import BriefDraft, MarketBrief, render_markdown
@@ -14,13 +13,9 @@ from app.services.intake import WORK_MODE_QUESTION, local_intake
 from app.services.jobs import JobPage
 
 
-def thread():
-    return thread_config(str(uuid4()))
-
-
 def test_clear_request_calls_tool_twice_and_builds_report(agent):
     graph, models, jobs = agent
-    state = graph.invoke({"request_text": "Data Analyst, Bangalore"}, thread())
+    state = start_and_approve(graph, {"request_text": "Data Analyst, Bangalore"}, thread())
     assert not state.get("__interrupt__")
     assert [(job[0], job[3]) for job in jobs.calls] == [("in", 1), ("in", 2)]
     assert len(models.tool_results) == 2
@@ -107,7 +102,8 @@ def test_mumbai_react_node_request_searches_standard_titles_and_keeps_stack(
 
     models = CompoundTitleModel() if model_available else Models(settings, {})
     jobs = MumbaiJobs()
-    state = compile_agent(settings, models, jobs).invoke(
+    state = start_and_approve(
+        compile_agent(settings, models, jobs),
         {"request_text": "so i am looking a javascript nodejs reactjs developer based in mumbai"},
         thread(),
     )
@@ -136,9 +132,10 @@ def test_same_thread_pause_resume_and_isolation(agent):
     paused = graph.invoke({"request_text": "Engineer, Texas"}, first)
     assert len(paused["__interrupt__"][0].value["questions"]) == 2
     assert not jobs.calls
-    unrelated = graph.invoke({"request_text": "Data Analyst, Bangalore"}, second)
+    unrelated = start_and_approve(graph, {"request_text": "Data Analyst, Bangalore"}, second)
     assert unrelated["report"].location == "Bangalore"
     complete = graph.invoke(Command(resume=["Software engineer", "Austin"]), first)
+    complete = approve(graph, first, complete)
     assert complete["report"].location == "Austin, Texas"
     assert complete["report"].run_notes.clarification[0].answers == ["Software engineer", "Austin"]
     assert graph.get_state(second).values["request_text"] == "Data Analyst, Bangalore"
@@ -155,6 +152,7 @@ def test_conflicting_work_modes_pause_and_preserve_the_answer(settings, reply, e
     assert paused["__interrupt__"][0].value["questions"] == [WORK_MODE_QUESTION]
     assert jobs.calls == []
     run = graph.invoke(Command(resume=[reply]), config)
+    run = approve(graph, config, run)
     assert run["plan"].work_mode == expected
     assert run["report"].run_notes.clarification[0].answers == [reply]
 
@@ -168,6 +166,7 @@ def test_no_model_providers_still_allow_search_and_skills_after_clarification(se
     assert len(paused["__interrupt__"][0].value["questions"]) == 2
     assert jobs.calls == []
     result = graph.invoke(Command(resume=["Software engineering", "Austin"]), config)
+    result = approve(graph, config, result)
     brief = result["report"]
     assert brief.role == "Software Engineer"
     assert brief.location == "Austin, Texas"
@@ -191,8 +190,8 @@ def test_schema_failure_retries_batch_in_smaller_groups(settings):
 
     llm = SizeLimitedModel()
     graph = compile_agent(settings, llm, FixtureJobs())
-    state = graph.invoke({"request_text": "Data Analyst, Bangalore"}, thread())
-    assert llm.batch_sizes == [8, 8, 7, 7]
+    state = start_and_approve(graph, {"request_text": "Data Analyst, Bangalore"}, thread())
+    assert sorted(llm.batch_sizes) == [7, 7, 8, 8]
     assert state["skills_fallback"] == 0
     assert state["report"].statistics.skills_coverage == 30
 
@@ -216,8 +215,10 @@ def test_city_after_role_is_used_without_clarification(settings, model_available
 
     jobs = FixtureJobs()
     models = MisparsedLocationModel() if model_available else Models(settings, {})
-    result = compile_agent(settings, models, jobs).invoke(
-        {"request_text": "software developer mumbai"}, thread()
+    result = start_and_approve(
+        compile_agent(settings, models, jobs),
+        {"request_text": "software developer mumbai"},
+        thread(),
     )
     assert not result.get("__interrupt__")
     assert result["report"].role == "Software Developer"
@@ -236,6 +237,7 @@ def test_clarification_rejects_multiple_cities_before_searching(settings):
     ]
     assert not jobs.calls
     result = graph.invoke(Command(resume=["delhi"]), config)
+    result = approve(graph, config, result)
     assert result["report"].role == "Software Developer"
     assert result["report"].location == "Delhi"
 
@@ -300,6 +302,7 @@ def test_regional_clarification_resolves_the_repeated_scope_question(
     state = graph.invoke(Command(resume=["fullstack\\", ""]), config)
     assert state["__interrupt__"][0].value["questions"] == [scope_question]
     state = graph.invoke(Command(resume=[location_answer]), config)
+    state = approve(graph, config, state)
     assert not state.get("__interrupt__")
     assert state["plan"].scope == "region"
     assert state["plan"].location == "Texas"
@@ -323,7 +326,7 @@ def test_blank_answers_rejected_at_graph_boundary(agent):
 def test_finite_broadening_and_sparse_reports(settings, size, irrelevant, expected):
     jobs = FixtureJobs(size, irrelevant=irrelevant)
     graph = compile_agent(settings, ScriptedModel(), jobs)
-    state = graph.invoke({"request_text": "Data Analyst, Bangalore"}, thread())
+    state = start_and_approve(graph, {"request_text": "Data Analyst, Bangalore"}, thread())
     notes = state["report"].run_notes
     assert notes.broadening_retries == 2
     assert notes.analysed == expected
@@ -348,7 +351,7 @@ def test_over_200_postings_analysed_in_bounded_batches(settings):
     )
     jobs, llm = FixtureJobs(225), ScriptedModel()
     graph = compile_agent(settings, llm, jobs)
-    state = graph.invoke({"request_text": "Data Analyst, Bangalore"}, thread())
+    state = start_and_approve(graph, {"request_text": "Data Analyst, Bangalore"}, thread())
     assert sum(llm.batch_sizes) == 225
     assert max(llm.batch_sizes) <= settings.batch_size
     assert state["report"].run_notes.analysed == 225
@@ -359,7 +362,7 @@ def test_separate_tool_budget(settings):
     settings = settings.model_copy(update={"tool_call_limit": 1})
     models, jobs = ScriptedModel(), FixtureJobs(200)
     graph = compile_agent(settings, models, jobs)
-    state = graph.invoke({"request_text": "Data Analyst, Bangalore"}, thread())
+    state = start_and_approve(graph, {"request_text": "Data Analyst, Bangalore"}, thread())
     assert state["calls"] == 1
     assert len(jobs.calls) == 1
 
@@ -405,7 +408,7 @@ def test_search_keeps_the_requested_role_and_only_equivalent_titles(
 
     jobs = FixtureJobs()
     graph = compile_agent(settings, RoleModel(), jobs)
-    state = graph.invoke({"request_text": f"{role} in London"}, thread())
+    state = start_and_approve(graph, {"request_text": f"{role} in London"}, thread())
     assert state["plan"].titles(0) == list(dict.fromkeys([role, alternative]))
     assert {call[2] for call in jobs.calls} == {role}
     assert state["report"].role == role
@@ -507,7 +510,7 @@ def test_optional_provider_steps_preserve_search_and_finish_the_report(settings)
             return super().structured(operation, schema, prompt, payload, validate)
 
     graph = compile_agent(settings, UnavailableModel(), FixtureJobs())
-    state = graph.invoke({"request_text": "Data Analyst, Bangalore"}, thread())
+    state = start_and_approve(graph, {"request_text": "Data Analyst, Bangalore"}, thread())
     assert state["plan"].titles(0) == ["Data Analyst"]
     brief = state["report"]
     assert brief.run_notes.analysed == 30
@@ -531,7 +534,7 @@ def test_job_search_continues_when_model_tool_selection_fails(settings, availabl
 
     jobs = FixtureJobs(rows=7, size=2)
     graph = compile_agent(settings, ToolFailureModel(), jobs)
-    state = graph.invoke({"request_text": "Data Analyst, Bangalore"}, thread())
+    state = start_and_approve(graph, {"request_text": "Data Analyst, Bangalore"}, thread())
 
     assert [call[2:] for call in jobs.calls] == [
         ("Data Analyst", 1),
@@ -577,7 +580,7 @@ def test_hybrid_report_distinguishes_unknown_work_arrangements(settings, request
 
     jobs = UnverifiedJobs(rows=2)
     graph = compile_agent(settings, HybridModel(), jobs)
-    brief = graph.invoke({"request_text": request_text}, thread())["report"]
+    brief = start_and_approve(graph, {"request_text": request_text}, thread())["report"]
 
     assert "Software Engineering Intern" in [call[2] for call in jobs.calls]
     assert len(jobs.calls) == 6
@@ -662,6 +665,7 @@ def test_clarification_preserves_work_options(
     graph = compile_agent(settings.model_copy(update={"min_postings": 1}), OptionsModel(), jobs)
     graph.invoke({"request_text": "sde intern"}, config)
     state = graph.invoke(Command(resume=[answer]), config)
+    state = approve(graph, config, state)
     report = state["report"]
     assert [source.id for source in report.sources] == expected_ids
     assert {event["area"] for event in report.run_notes.searches} == areas

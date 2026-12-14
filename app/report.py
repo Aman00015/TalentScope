@@ -10,6 +10,7 @@ from app.schemas import (
     Clarification,
     JobPosting,
     JobProvider,
+    PlanApproval,
     Schema,
     SearchEvent,
     WebUrl,
@@ -120,8 +121,19 @@ class Evidence(Schema):
         )
 
 
+class SkillExtractionNotes(Schema):
+    batches: int
+    failed_batches: list[int]
+    unexpected_failures: list[int]
+    fallback_postings: int
+    processed_postings: int
+
+
 class RunNotes(Schema):
     clarification: list[Clarification]
+    plan_approval: PlanApproval | None = None
+    skill_extraction: SkillExtractionNotes | None = None
+    remembered_preferences: list[str] = Field(default_factory=list)
     searches: list[SearchEvent]
     modifications: list[str]
     assumptions: list[str]
@@ -253,9 +265,32 @@ def render_markdown(brief: MarketBrief) -> str:
         ]
     if not notes.clarification:
         lines.append("- No clarification was needed.")
+    if approval := notes.plan_approval:
+        for label, plan in (("Original", approval.original), ("Approved", approval.approved)):
+            lines.append(
+                f"- {label} plan · {_text(plan.primary_title)} in {_text(plan.location)} "
+                f"({plan.country.upper()}, {plan.scope}), {plan.max_days} days, target {plan.target}, "
+                f"{_text(plan.employment or 'any employment type')}, {plan.work_mode or 'any work arrangement'}. "
+                f"Alternatives: {', '.join(_text(title) for title in plan.variants) or 'None'}."
+            )
+    if extraction := notes.skill_extraction:
+        failed = ", ".join(map(str, extraction.failed_batches)) or "None"
+        unexpected = ", ".join(map(str, extraction.unexpected_failures)) or "None"
+        lines += [
+            f"- Skill extraction processed {extraction.processed_postings} of {notes.analysed} "
+            f"relevant postings in {extraction.batches} batches. "
+            f"Literal fallback covered {extraction.fallback_postings} postings.",
+            f"- Batches using fallback: {failed}. Unexpected worker failures: {unexpected}.",
+        ]
     lines += [f"- Search broadening retries: {notes.broadening_retries}.", ""]
     lines += [
-        f"- {_text(note)}" for note in [*notes.modifications, *notes.assumptions, *notes.warnings]
+        f"- {_text(note)}"
+        for note in [
+            *notes.remembered_preferences,
+            *notes.modifications,
+            *notes.assumptions,
+            *notes.warnings,
+        ]
     ]
     lines += ["", "### Search activity", ""]
     for search in notes.searches:

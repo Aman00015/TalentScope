@@ -54,6 +54,9 @@ LOCATION_WORDING = re.compile(
     r"\b(cit(?:y|ies)|location|market|countr(?:y|ies)|region|scope|statewide|where)\b", re.I
 )
 ROLE_WORDING = re.compile(r"\b(role|specialty|discipline|title)\b", re.I)
+SEARCH_WINDOW = re.compile(r"\b(?:last|past|previous) (\d{1,4}) (days?|weeks?|months?)\b")
+CURRENCY_CODE = re.compile(r"\b(?:" + "|".join(sorted(set(MARKETS.values()))) + r")\b", re.I)
+EMPLOYMENT_WORDING = re.compile(r"\b(full time|part time|permanent|contract)\b")
 ROLE_TYPOS = {
     "enginner": "engineer",
     "enginer": "engineer",
@@ -143,6 +146,27 @@ def latest_answer(history: list[Clarification], wording: re.Pattern[str]) -> str
     )
 
 
+def explicit_preferences(texts: list[str]) -> dict:
+    """Recognize common explicit values even when structured intake misses them."""
+    updates = {}
+    for raw in texts:
+        text = canonical(raw)
+        currencies = {match.upper() for match in CURRENCY_CODE.findall(raw)}
+        if len(currencies) == 1:
+            updates["currency"] = currencies.pop()
+        employment = {
+            match[0]
+            for match in EMPLOYMENT_WORDING.finditer(text)
+            if not re.search(r"\b(?:no|not|without) $", text[: match.start()])
+        }
+        if len(employment) == 1:
+            updates["employment"] = employment.pop().replace(" ", "_")
+        if match := SEARCH_WINDOW.search(text):
+            unit = {"d": 1, "w": 7, "m": 30}[match[2][0]]
+            updates["search_days"] = max(7, min(90, int(match[1]) * unit))
+    return updates
+
+
 def _region(text: str) -> str | None:
     name = canonical(text)
     return next((code for code, regions in REGIONS.items() if name in regions.values()), None)
@@ -222,18 +246,11 @@ def local_intake(
                 place = parse_location(answer, previous) or place
     details = previous.model_dump() if previous else {}
     location, country, scope = place or (None, None, None)
-    employment = re.search(r"\b(full time|part time|permanent|contract)\b", canonical(text))
-    currency = next(
-        (word for word in re.findall(r"\b[A-Z]{3}\b", text) if word in MARKETS.values()), None
-    )
     details.update(role=role, location=location, country=country, scope=scope)
     if mode:
         work_mode = mode[1].lower()
         details["work_mode"] = "on-site" if work_mode in {"on site", "onsite"} else work_mode
-    if employment:
-        details["employment"] = employment[1].replace(" ", "_")
-    if currency:
-        details["currency"] = currency
+    details.update(explicit_preferences([text]))
     return IntakeDraft(
         request=HiringRequest.model_validate(details),
         assumptions=[

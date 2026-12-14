@@ -5,6 +5,7 @@
 
 # Python dependencies, caches and coverage
 .venv*/
+.talentscope/
 __pycache__/
 *.py[cod]
 *.egg-info/

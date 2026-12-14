@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+.venv*
+.talentscope
+.vercel
+**/__pycache__
+.pytest_cache
+.ruff_cache
+artifacts
+local-brief
+**/*.pdf

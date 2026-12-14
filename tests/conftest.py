@@ -1,13 +1,30 @@
 from datetime import UTC, datetime
+from uuid import uuid4
 
 import pytest
 from langchain_core.messages import AIMessage, ToolMessage
+from langgraph.types import Command
 
-from app.agent.graph import compile_agent
+from app.agent.graph import compile_agent, thread_config
 from app.config import Settings
 from app.report import BriefDraft
 from app.schemas import HiringRequest, IntakeDraft, JobPosting, SearchDraft, SkillBatch
 from app.services.adzuna import JobPage
+
+
+def thread():
+    return thread_config(str(uuid4()))
+
+
+def approve(graph, config, paused, edits=None):
+    interruptions = paused["__interrupt__"]
+    assert len(interruptions) == 1
+    assert interruptions[0].value["kind"] == "plan_approval"
+    return graph.invoke(Command(resume={interruptions[0].id: edits or {}}), config)
+
+
+def start_and_approve(graph, payload, config):
+    return approve(graph, config, graph.invoke(payload, config))
 
 
 class ScriptedModel:

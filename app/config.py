@@ -26,7 +26,15 @@ class Settings(BaseModel):
     jobs_page_size: int = Field(25, ge=1, le=50)
     tool_call_limit: int = Field(6, ge=1, le=15)
     batch_size: int = Field(16, ge=1, le=50)
+    batch_workers: int = Field(2, ge=1, le=8)
+    memory_path: Path = PROJECT_ROOT / ".talentscope" / "preferences.sqlite3"
+    frontend_dist: Path = PROJECT_ROOT / "frontend" / "dist"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    max_request_bytes: int = Field(16_384, ge=4_096, le=65_536)
+    run_starts_per_ip_hour: int = Field(12, ge=1, le=100)
+    run_starts_per_hour: int = Field(40, ge=1, le=200)
+    max_active_runs: int = Field(3, ge=1, le=8)
+    run_ttl_seconds: int = Field(3_600, ge=60, le=14_400)
 
     @model_validator(mode="after")
     def check_sample_size(self):
@@ -44,6 +52,7 @@ class Settings(BaseModel):
                 field: source[field.upper()]
                 for field in cls.model_fields
                 if source.get(field.upper()) not in (None, "")
+                or (field == "cors_origins" and source.get(field.upper()) == "")
             }
         )
 

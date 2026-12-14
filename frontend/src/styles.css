@@ -74,6 +74,18 @@ textarea::placeholder { color: #69798c; opacity: 1; }
 .error-banner p { flex: 1; }
 
 .brief { display: grid; gap: 19px; }
+.plan-constraints, .plan-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.plan-constraints { font-size: 14px; padding: 12px; background: #f1f6fd; border-radius: 8px; }
+.plan-constraints dt { color: var(--color-muted); font-size: 12px; }
+.plan-constraints dd { font-weight: 650; }
+.topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.preferences-panel { margin-bottom: 16px; }
+.request-panel .preferences-opt-in { display: flex; gap: 8px; align-items: center; }
+.remembered-preferences { padding: 12px 16px; margin-bottom: 12px; font-size: 14px; }
+.remembered-preferences li { color: var(--color-muted); margin-top: 3px; }
+.request-panel .answer-field input, .request-panel .answer-field select {
+  width: 100%; padding: 9px 11px; border: 1px solid #cddbea; border-radius: 8px; background: white;
+}
 .brief-header { padding: 25px; }
 .brief-heading { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 15px; margin-bottom: 15px; }
 .brief-location { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; font-size: 13px; color: var(--color-muted); }

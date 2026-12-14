@@ -1,10 +1,15 @@
 """Batch extraction, aggregation and evidence-backed report generation."""
 
+import logging
 from collections import Counter
+from threading import BoundedSemaphore
+from typing import Literal
+
+from langgraph.types import Send
 
 from app import prompts
 from app.agent.search import AgentFailure
-from app.agent.state import AgentState
+from app.agent.state import AgentState, SkillBatchResult, SkillBatchState
 from app.config import Settings
 from app.llm import Models, ProviderFailure
 from app.report import (
@@ -15,21 +20,24 @@ from app.report import (
     Outlook,
     Recommendations,
     RunNotes,
+    SkillExtractionNotes,
 )
-from app.schemas import JobPosting, PostingSkills, SkillBatch
+from app.schemas import PostingSkills, SkillBatch, SkillSnippet
 from app.services.adzuna import MARKETS
 from app.services.analysis import MIN_BAND_OBSERVATIONS, aggregate, confidence, literal_skills
 from app.services.jobs import JOB_PROVIDERS
 from app.services.postings import relevant_postings, work_mode_match
+
+logger = logging.getLogger(__name__)
 
 
 class MarketNodes:
     def __init__(self, settings: Settings, models: Models) -> None:
         self.settings = settings
         self.models = models
+        self.worker_slots = BoundedSemaphore(settings.batch_workers)
 
-    def analyse(self, state: AgentState) -> dict:
-        """Extract skills in bounded sequential batches and record incomplete coverage."""
+    def prepare_batches(self, state: AgentState) -> dict:
         searches = state.get("searches", [])
         if not any(event["error"] is None for event in searches):
             last_error = next(
@@ -38,24 +46,81 @@ class MarketNodes:
             raise AgentFailure(
                 last_error or "No valid job search was executed. Try a more specific request."
             )
-        jobs = [job for job in state["relevant"] if job.description]
-        found = []
-        fallback = 0
-        for start in range(0, len(jobs), self.settings.batch_size):
-            batch = jobs[start : start + self.settings.batch_size]
-            extractions, local_count = self._extract_skills(batch)
-            found.extend(extractions)
-            fallback += local_count
+        snippets = [
+            SkillSnippet(id=job.id, description=job.description)
+            for job in state["relevant"]
+            if job.description.strip()
+        ]
+        size = self.settings.batch_size
+        return {
+            "skill_batches": [
+                SkillBatchState(index=index, snippets=snippets[start : start + size])
+                for index, start in enumerate(range(0, len(snippets), size), start=1)
+            ]
+        }
+
+    @staticmethod
+    def dispatch_batches(state: AgentState) -> list[Send] | Literal["merge_batches"]:
+        batches = state["skill_batches"]
+        return [Send("analyse_batch", batch) for batch in batches] if batches else "merge_batches"
+
+    def analyse_batch(self, batch: SkillBatchState) -> dict:
+        snippets = batch["snippets"]
+        worker_failed = False
+        # The graph caps workers per invocation. This semaphore also caps concurrent runs.
+        with self.worker_slots:
+            try:
+                postings, fallback_ids = self._extract_skills(snippets)
+            except Exception as failure:
+                logger.error("Skill batch %d failed (%s)", batch["index"], type(failure).__name__)
+                postings = [literal_skills(snippet) for snippet in snippets]
+                fallback_ids = [snippet.id for snippet in snippets]
+                worker_failed = True
+        result = SkillBatchResult(
+            index=batch["index"],
+            postings=postings,
+            fallback_ids=fallback_ids,
+            worker_failed=worker_failed,
+        )
+        return {"batch_results": [result]}
+
+    @staticmethod
+    def merge_batches(state: AgentState) -> dict:
+        found: dict[str, PostingSkills] = {}
+        fallback_ids: set[str] = set()
+        failed_batches: set[int] = set()
+        unexpected_failures: set[int] = set()
+        for result in sorted(state.get("batch_results", []), key=lambda batch: batch["index"]):
+            for posting in result["postings"]:
+                found.setdefault(posting.posting_id, posting)
+            if result["fallback_ids"]:
+                failed_batches.add(result["index"])
+                fallback_ids.update(result["fallback_ids"])
+            if result["worker_failed"]:
+                unexpected_failures.add(result["index"])
+        skills = [found[job.id] for job in state["relevant"] if job.id in found]
+        fallback = len(fallback_ids & found.keys())
         notes = list(state["notes"])
         if fallback:
             notes.append(
                 f"Used a limited skill vocabulary on {fallback} postings after model extraction failed."
             )
-        return {"skills": found, "skills_fallback": fallback, "notes": notes}
+        return {
+            "skills": skills,
+            "skills_fallback": fallback,
+            "skill_extraction": SkillExtractionNotes(
+                batches=len(state["skill_batches"]),
+                failed_batches=sorted(failed_batches),
+                unexpected_failures=sorted(unexpected_failures),
+                fallback_postings=fallback,
+                processed_postings=len(skills),
+            ),
+            "notes": notes,
+        }
 
     def _extract_skills(
-        self, batch: list[JobPosting], *, allow_split: bool = True
-    ) -> tuple[list[PostingSkills], int]:
+        self, batch: list[SkillSnippet], *, allow_split: bool = True
+    ) -> tuple[list[PostingSkills], list[str]]:
         expected = {job.id for job in batch}
 
         def validate(result: SkillBatch) -> None:
@@ -75,14 +140,15 @@ class MarketNodes:
                 },
                 validate=validate,
             )
-            return extraction.postings, 0
+            validate(extraction)
+            return extraction.postings, []
         except ProviderFailure as failure:
             if allow_split and failure.problem == "response" and len(batch) > 1:
                 middle = len(batch) // 2
-                left, left_count = self._extract_skills(batch[:middle], allow_split=False)
-                right, right_count = self._extract_skills(batch[middle:], allow_split=False)
-                return left + right, left_count + right_count
-            return [literal_skills(job) for job in batch], len(batch)
+                left, left_ids = self._extract_skills(batch[:middle], allow_split=False)
+                right, right_ids = self._extract_skills(batch[middle:], allow_split=False)
+                return left + right, left_ids + right_ids
+            return [literal_skills(job) for job in batch], [job.id for job in batch]
 
     @staticmethod
     def aggregate(state: AgentState) -> dict:
@@ -281,6 +347,9 @@ class MarketNodes:
             outlook=outlook(state),
             run_notes=RunNotes(
                 clarification=state.get("clarification", []),
+                plan_approval=state.get("plan_approval"),
+                skill_extraction=state.get("skill_extraction"),
+                remembered_preferences=state.get("remembered_preferences", []),
                 searches=state["searches"],
                 modifications=state["notes"],
                 assumptions=assumptions,

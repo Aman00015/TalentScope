@@ -1,28 +1,49 @@
-# Architecture
+# TalentScope architecture
 
-The existing Python app is the backend. The CLI and FastAPI use the same compiled LangGraph graph. React polls a single FastAPI worker. Only the backend sees provider credentials.
+The command line and React client use the same compiled LangGraph graph. FastAPI translates graph task events into pollable stages and serves the production React build. The backend holds the provider credentials.
 
 ```mermaid
 flowchart TD
-    Start --> interpret
-    interpret -->|Role or market unclear| clarify
-    clarify -->|Same thread with answers| interpret
-    interpret -->|Clear| plan
-    interpret -->|Still unclear after two rounds| stop
-    plan --> decide_tools
-    decide_tools -->|Tool calls within budget| execute_tools
-    execute_tools --> decide_tools
-    decide_tools -->|Finished or budget reached| filter_postings
-    filter_postings -->|Insufficient, retries available| broaden
-    broaden --> decide_tools
-    filter_postings -->|Sufficient or retries exhausted| analyse
-    analyse --> aggregate
-    aggregate --> write_brief
-    write_brief --> End
+    Start["CLI or React + FastAPI"] --> Interpret["Interpret hiring request"]
+    Interpret -->|Required details unclear| Clarify["Clarification interrupt"]
+    Clarify -->|Command resume with answers| Interpret
+    Interpret -->|Still unclear after two rounds| Stop["End with unresolved questions"]
+    Interpret -->|Requirements resolved| Plan["Build validated search plan"]
+    Plan --> Approve["Plan approval interrupt"]
+    Approve -->|Command resume with approval or edits| Decide["Model selects search_jobs"]
+    Decide -->|Validated title and page| Tools["Execute LangChain tool"]
+    Tools -->|ToolMessage and query ledger| Decide
+    Tools --> Jobs["Adzuna / TheirStack"]
+    Decide -->|Done or call budget reached| Filter["Deduplicate and filter evidence"]
+    Filter -->|Thin sample, retry available| Broaden["Broaden window and title variants"]
+    Broaden --> Decide
+    Filter -->|Enough evidence or retries exhausted| Prepare["Prepare skill batches"]
+    Prepare -->|Send per batch| B1["Analyse batch 1"]
+    Prepare -->|Send per batch| B2["Analyse batch 2"]
+    Prepare -->|Send per batch| BN["Analyse remaining batches"]
+    Prepare -->|No usable snippets| Merge["Merge by posting ID in evidence order"]
+    B1 --> Merge
+    B2 --> Merge
+    BN --> Merge
+    Merge --> Aggregate["Deterministic aggregation"]
+    Aggregate --> Brief["Generate validated market brief"]
+    Brief --> Exports["JSON and Markdown"]
+
+    Saver[("InMemorySaver · thread_id")] -. checkpoint .-> Clarify
+    Saver -. checkpoint .-> Approve
+    Store[("LangGraph SqliteStore · profile ID")] -. saved defaults .-> Interpret
+    Start -. explicit preference updates .-> Store
+    Models["Gemini → Groq fallback"] -. structured intake .-> Interpret
+    Models -. structured draft .-> Plan
+    Models -. bound tool selection .-> Decide
+    Models -. structured skill extraction .-> B1
+    Models -. structured skill extraction .-> B2
+    Models -. structured skill extraction .-> BN
+    Models -. structured editorial choices .-> Brief
 ```
 
-Intake stores the request, normalized requirements, current questions and clarification history. The interrupt node records one answer set only after resumption. Search keeps one validated plan, current tool messages and call count, a per-run query ledger, and a retry count. Filtering materializes unique and relevant postings. Analysis stores bounded batch extractions, aggregation stores computed statistics, and the final node stores the validated report. State fields have one writer per step and are replaced explicitly. The graph runs sequentially, so it needs no parallel reducers.
+`approve_plan` runs once, before any tool turn or jobs API call. The plan captures the original and approved titles, filters, initial posting age and target. Validation restricts edits to equivalent query titles and bounded search parameters. The existing sufficiency threshold controls up to two broadening passes.
 
-Search uses the same confirmed location, country and required filters across attempts. The sufficiency threshold is a configurable minimum sample size. Broader passes widen posting age and add role-equivalent titles. A separate per-pass cap bounds tool requests. Gemini or Groq can perform independent structured operations. A tool conversation stays on its starting provider, and fallback restarts the conversation while retaining the query ledger.
+`prepare_batches` supplies typed worker inputs with the batch index and each posting's ID and snippet. A state reducer collects isolated batch results during the parallel step. LangGraph schedules `merge_batches` after the workers complete. Merging deduplicates by posting ID and follows the original evidence order. Jobs without snippets still count toward market statistics. Provider cooldowns are shared safely by workers, and per-batch failures can use literal extraction.
 
-The report derives all counts, confidence labels, salary bands and evidence IDs from normalized postings. Structured model output makes editorial choices over that verified evidence. JSON and Markdown both use the final report object. The worker and checkpointer keep run data in process memory.
+The checkpointer stores execution state under a run ID. The SQLite-backed LangGraph Store holds only explicit hiring preferences under a separate profile namespace. Restarts clear active runs and preserve preferences when the SQLite file lives on persistent storage.

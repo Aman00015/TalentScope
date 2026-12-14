@@ -3,7 +3,7 @@
 import re
 from datetime import date
 
-from app.schemas import HiringRequest, JobPosting, SearchPlan, WorkMode
+from app.schemas import Employment, HiringRequest, JobPosting, SearchPlan, WorkMode
 from app.services.locations import (
     location_levels,
     location_names,
@@ -139,12 +139,14 @@ def _matches_preferences(posting: JobPosting, request: HiringRequest) -> bool:
         }
         if not re.search(markers.get(level, rf"\b{re.escape(level)}\b"), title):
             return False
+    return request.employment is None or employment_match(posting, request.employment) is not False
+
+
+def employment_match(posting: JobPosting, employment: Employment) -> bool | None:
     contract = (
-        posting.contract_time
-        if request.employment in ("full_time", "part_time")
-        else posting.contract_type
+        posting.contract_time if employment in ("full_time", "part_time") else posting.contract_type
     )
-    return not request.employment or not contract or contract == request.employment
+    return contract == employment if contract else None
 
 
 def relevant_postings(

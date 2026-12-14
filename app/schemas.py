@@ -63,6 +63,7 @@ class HiringRequest(Schema):
     preferred_work_mode: WorkMode | None = None
     remote_alternative: bool = False
     currency: Currency | None = None
+    search_days: int | None = Field(default=None, ge=7, le=90)
     requirements: list[ShortText] = Field(default_factory=list, max_length=10)
     required_technologies: list[WebTechnology] = Field(default_factory=list, max_length=4)
 
@@ -111,15 +112,31 @@ class SearchPlan(SearchDraft):
         return self.max_days + (0, 30, 60)[retry]
 
 
-class JobPosting(Schema):
+class PlanEdits(Schema):
+    primary_title: ShortText | None = None
+    variants: list[ShortText] | None = Field(default=None, max_length=6)
+    max_days: int | None = Field(default=None, ge=7, le=90)
+    target: int | None = Field(default=None, ge=1, le=400)
+
+
+class PlanApproval(Schema):
+    original: SearchPlan
+    approved: SearchPlan
+    modifications: list[str]
+
+
+class SkillSnippet(Schema):
     id: ShortText
+    description: str = ""
+
+
+class JobPosting(SkillSnippet):
     provider: JobProvider = "adzuna"
     title: ShortText
     company: str | None = None
     location: str | None = None
     location_path: list[str] = Field(default_factory=list)
     location_groups: list[list[str]] = Field(default_factory=list)
-    description: str = ""
     published: date | None = None
     salary_min: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     salary_max: float | None = Field(default=None, gt=0, allow_inf_nan=False)

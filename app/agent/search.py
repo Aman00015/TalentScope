@@ -7,6 +7,7 @@ from typing import Literal
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
+from langgraph.config import get_store
 from langgraph.types import interrupt
 from pydantic import Field, ValidationError
 
@@ -20,6 +21,8 @@ from app.schemas import (
     Intake,
     IntakeDraft,
     JobProvider,
+    PlanApproval,
+    PlanEdits,
     Schema,
     SearchArea,
     SearchDraft,
@@ -36,13 +39,21 @@ from app.services.intake import (
     SINGLE_CITY_QUESTION,
     WORK_MODE_QUESTION,
     bare_city_request,
+    explicit_preferences,
     latest_answer,
     local_intake,
     multiple_cities,
     parse_location,
 )
 from app.services.jobs import JOB_PROVIDERS, JobsFailure, JobSource
-from app.services.postings import canonical, relevant_postings, unique_postings, work_mode_match
+from app.services.postings import (
+    canonical,
+    employment_match,
+    relevant_postings,
+    unique_postings,
+    work_mode_match,
+)
+from app.services.preferences import apply_preferences, read_preferences
 from app.services.titles import (
     equivalent_title,
     known_title_variants,
@@ -73,7 +84,9 @@ ROLE_SHORTHAND = {
     "fullstack": "Full Stack Engineer",
 }
 INTERNSHIP_LEVELS = {"intern", "internship", "intern level", "internship level", "internship role"}
-WORK_MODE_WORDS = r"remote|work from home|wfh|hybrid|on site|onsite|in office|office based"
+WORK_MODE_WORDS = (
+    r"remote(?! sensing)|work from home|wfh|hybrid|on site|onsite|in office|office based"
+)
 WORK_MODE_NAMES = {
     "work from home": "remote",
     "wfh": "remote",
@@ -86,6 +99,8 @@ REQUIRED_MODE = re.compile(
     rf"\b(?:(?:only|must be) (?:fully )?({WORK_MODE_WORDS})|"
     rf"({WORK_MODE_WORDS}) (?:only|required))\b"
 )
+WORK_MODE_CLAUSE = re.compile(rf"^(?:fully )?({WORK_MODE_WORDS})(?: work(?: arrangement)?)?$")
+WORK_MODE_MENTION = re.compile(rf"\b(?:{WORK_MODE_WORDS})\b")
 REGIONAL_SCOPE_WORDING = (
     "statewide",
     "state wide",
@@ -170,6 +185,16 @@ def _work_options(request: HiringRequest, user_texts: list[str]) -> HiringReques
             return request.model_copy(
                 update={"work_mode": None, "preferred_work_mode": WORK_MODE_NAMES.get(mode, mode)}
             )
+        for clause in re.split(r"[,;.!?]", raw):
+            if match := WORK_MODE_CLAUSE.fullmatch(canonical(clause)):
+                mode = WORK_MODE_NAMES.get(match[1], match[1])
+                return request.model_copy(
+                    update={
+                        "work_mode": mode,
+                        "preferred_work_mode": None,
+                        "remote_alternative": False,
+                    }
+                )
     return request
 
 
@@ -295,7 +320,9 @@ class SearchNodes:
             state["request_text"],
             *(answer for exchange in history for answer in exchange.answers),
         ]
-        request = _work_options(intake.request, user_texts)
+        request = _work_options(intake.request, user_texts).model_copy(
+            update=explicit_preferences(user_texts)
+        )
         confirmed_mode, mode = _clarified_work_mode(history)
         work_question = None
         if confirmed_mode:
@@ -378,11 +405,44 @@ class SearchNodes:
                 )
         if not (request.location and request.country and request.scope):
             location_question = location_question or LOCATION_QUESTION
+        remembered = []
+        preferred_employment = None
+        explicit_request = request
+        if profile_id := state.get("profile_id"):
+            preferences = read_preferences(get_store(), profile_id)
+            can_default_market = (
+                not (request.location or request.country or location_answer)
+                and location_question != SINGLE_CITY_QUESTION
+                and not re.search(
+                    r"[,]|\b(?:in|near|around|across|within|throughout|wherever|anywhere)\b",
+                    state["request_text"],
+                    re.I,
+                )
+            )
+            request, remembered, preferred_employment = apply_preferences(
+                request,
+                preferences,
+                user_texts,
+                market_unspecified=can_default_market,
+                work_mode_unspecified=not (
+                    confirmed_mode
+                    or work_question
+                    or any(WORK_MODE_MENTION.search(canonical(text)) for text in user_texts)
+                ),
+            )
+            if can_default_market and request.location:
+                location_question = None
         questions = list(
             dict.fromkeys(q for q in (role_question, location_question, work_question) if q)
         )
         return {
-            "intake": Intake(request=request, questions=questions, assumptions=assumptions),
+            "intake": Intake(
+                request=explicit_request if questions else request,
+                questions=questions,
+                assumptions=assumptions,
+            ),
+            "remembered_preferences": remembered,
+            "preferred_employment": preferred_employment,
             "as_of": state.get("as_of") or datetime.now(UTC).date(),
         }
 
@@ -456,7 +516,7 @@ class SearchNodes:
         plan = SearchPlan(
             primary_title=request.role,
             variants=list(titles.values())[1:7],
-            max_days=draft.max_days,
+            max_days=request.search_days or draft.max_days,
             target=max(
                 self.settings.min_postings, min(draft.target, self.settings.target_postings)
             ),
@@ -466,12 +526,6 @@ class SearchNodes:
             employment=request.employment,
             work_mode=request.work_mode,
             remote_alternative=request.remote_alternative,
-        )
-        provider = self._job_providers(plan, [])[0]
-        scope = "nationwide" if plan.scope == "country" else plan.scope
-        notes.append(
-            f"Initial search on {JOB_PROVIDERS[provider][0]}: {plan.location} ({scope}), candidate titles "
-            f"{', '.join(plan.titles(0))}, {plan.days(0)} days, target {plan.target} postings."
         )
         if plan.remote_alternative:
             notes.append(
@@ -488,7 +542,52 @@ class SearchNodes:
                 "Additional requirements informed intake and title planning. The sample does not "
                 "verify each requirement against every ad."
             )
-        return {"plan": plan, "retry": 0, "notes": notes, **self._new_pass(plan, 0, provider)}
+        return {"plan": plan, "retry": 0, "notes": notes}
+
+    def approve_plan(self, state: AgentState) -> dict:
+        original = state["plan"]
+        submitted = interrupt(
+            {
+                "kind": "plan_approval",
+                "plan": original.model_dump(mode="json"),
+                "min_target": self.settings.min_postings,
+                "max_target": self.settings.target_postings,
+                "preferred_work_mode": state["intake"].request.preferred_work_mode,
+                "confirmed_seniority": state["intake"].request.seniority,
+            }
+        )
+        edits = PlanEdits.model_validate(submitted)
+        plan = validate_plan_edits(
+            original,
+            edits,
+            self.settings.min_postings,
+            self.settings.target_postings,
+            state["intake"].request.seniority,
+        )
+        modifications = [
+            f"Changed {label} from {getattr(original, field)} to {getattr(plan, field)}."
+            for field, label in (
+                ("primary_title", "primary query title"),
+                ("variants", "alternative query titles"),
+                ("max_days", "initial date window in days"),
+                ("target", "posting target"),
+            )
+            if getattr(original, field) != getattr(plan, field)
+        ]
+        provider = self._job_providers(plan, [])[0]
+        scope = "nationwide" if plan.scope == "country" else plan.scope
+        initial = (
+            f"Initial search on {JOB_PROVIDERS[provider][0]}: {plan.location} ({scope}), candidate titles "
+            f"{', '.join(plan.titles(0))}, {plan.days(0)} days, target {plan.target} postings."
+        )
+        return {
+            "plan": plan,
+            "plan_approval": PlanApproval(
+                original=original, approved=plan, modifications=modifications
+            ),
+            "notes": [*state["notes"], *modifications, initial],
+            **self._new_pass(plan, 0, provider),
+        }
 
     def _job_providers(self, plan: SearchPlan, blocked: list[JobProvider]) -> list[JobProvider]:
         preference: tuple[JobProvider, ...] = (
@@ -613,9 +712,11 @@ class SearchNodes:
         area_searched = any(
             event.get("area", "market") == area and event["error"] is None for event in searches
         )
-        if len(relevant) >= self.settings.min_postings and (
-            not plan.remote_alternative or area_searched
-        ):
+        original_target = state["plan_approval"].original.target
+        direct_target = (
+            plan.target if plan.target != original_target else self.settings.min_postings
+        )
+        if len(relevant) >= direct_target and (not plan.remote_alternative or area_searched):
             return AIMessage(content="Enough relevant postings were collected.")
         first_pages = [(title, 1) for title in titles]
         next_pages = [
@@ -728,13 +829,15 @@ class SearchNodes:
         unique = unique_postings(state.get("postings", []))
         request = state["intake"].request
         relevant = relevant_postings(unique, request, state["plan"], state["retry"], state["as_of"])
+        if employment := state.get("preferred_employment"):
+            relevant.sort(key=lambda posting: employment_match(posting, employment) is not True)
         if mode := request.preferred_work_mode:
             relevant.sort(key=lambda posting: work_mode_match(posting, mode) is not True)
         return {"unique": unique, "relevant": relevant}
 
-    def route_evidence(self, state: AgentState) -> Literal["broaden", "analyse"]:
+    def route_evidence(self, state: AgentState) -> Literal["broaden", "prepare_batches"]:
         if not self._job_providers(state["plan"], state.get("blocked_job_providers", [])):
-            return "analyse"
+            return "prepare_batches"
         covered = {
             event.get("area", "market")
             for event in state.get("searches", [])
@@ -743,8 +846,8 @@ class SearchNodes:
         if len(state["relevant"]) >= self.settings.min_postings and (
             not state["plan"].remote_alternative or covered == {"market", "remote"}
         ):
-            return "analyse"
-        return "broaden" if state["retry"] < MAX_BROADENING else "analyse"
+            return "prepare_batches"
+        return "broaden" if state["retry"] < MAX_BROADENING else "prepare_batches"
 
     def broaden(self, state: AgentState) -> dict:
         """Widen the date window and enable additional equivalent titles."""
@@ -774,3 +877,30 @@ class SearchNodes:
             "notes": [*state["notes"], note],
             **self._new_pass(plan, retry, provider, searches, area=area),
         }
+
+
+def validate_plan_edits(
+    original: SearchPlan,
+    edits: PlanEdits,
+    min_target: int,
+    max_target: int,
+    seniority: str | None = None,
+) -> SearchPlan:
+    """Validate query edits while retaining the confirmed role and hiring constraints."""
+    plan = SearchPlan.model_validate(original.model_dump() | edits.model_dump(exclude_none=True))
+    if not min_target <= plan.target <= max_target:
+        raise ValueError(f"Target postings must be between {min_target} and {max_target}.")
+    titles = [plan.primary_title, *plan.variants]
+    keys = [title_query_key(title) for title in titles]
+    if len(set(keys)) != len(keys):
+        raise ValueError("Use distinct primary and alternative titles.")
+    planned_keys = {
+        title_query_key(title) for title in [original.primary_title, *original.variants]
+    }
+    if any(
+        title_query_key(title) not in planned_keys
+        and not equivalent_title(title, original.primary_title, seniority)
+        for title in titles
+    ):
+        raise ValueError("Search titles must match the confirmed role and seniority.")
+    return plan

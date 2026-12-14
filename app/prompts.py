@@ -30,7 +30,9 @@ For "Hyderabad or hybrid will also
 work", keep Hyderabad and set preferred_work_mode to hybrid with work_mode null. For "Mumbai or
 remote will also work", keep Mumbai as the local market, set remote_alternative true, and leave
 work_mode null unless the local option has an explicit requirement of its own. The remote option
-uses the confirmed country. Seniority and currency are optional. List reasonable inferences."""
+uses the confirmed country. Seniority and currency are optional. Set search_days only when the user
+specifies the search period. Normalize it to days and keep the initial range between 7 and 90 days.
+List reasonable inferences."""
 
 PLAN = """Propose a search for the confirmed request using the full confirmed location and country.
 Choose a recognizable primary role title and up to six equivalent variants ordered by closeness.
